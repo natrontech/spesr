@@ -17,6 +17,10 @@ updates:
     multi-ecosystem-group: "all-dependencies"
     cooldown:
       default-days: 7
+    ignore:
+      # SvelteKit requires the TypeScript 6 compiler API, which TypeScript 7 no longer ships
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "gomod"
     directory: "/pb"
