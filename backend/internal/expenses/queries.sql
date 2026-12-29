@@ -16,6 +16,9 @@ WHERE (CAST(sqlc.arg(user_id) AS TEXT) = '' OR e.user_id = sqlc.arg(user_id))
   AND (CAST(sqlc.arg(to_date) AS TEXT) = '' OR e.date <= sqlc.arg(to_date))
 ORDER BY e.date, e.created_at;
 
+-- name: GetExpenseDate :one
+SELECT date FROM expenses WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id);
+
 -- name: CreateExpense :exec
 INSERT INTO expenses (id, user_id, customer_id, expense_type_id, date, description, amount, currency, amount_chf, company_card, receipt_id, created_at, updated_at)
 VALUES (

@@ -80,7 +80,7 @@ async function readBody(request: IncomingMessage) {
   return Buffer.concat(chunks).toString();
 }
 
-// Every receipt is yesterday's lunch in Germany, so the form has a currency to convert
+// Every receipt is today's lunch in Germany, so the form has a currency to convert and the month is still open
 async function readReceipt(schema: any) {
   await new Promise((resolve) => setTimeout(resolve, 1000));
   const types: string[] = schema.properties.expense_type.anyOf[0].enum;

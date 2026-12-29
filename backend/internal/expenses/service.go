@@ -4,8 +4,10 @@ package expenses
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"golang.org/x/text/currency"
 
@@ -99,6 +101,9 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Expense, error) {
 
 // create adds an expense of the caller and returns its ID
 func (s *Service) create(ctx context.Context, in ExpenseInput) (string, error) {
+	if isPastMonth(in.Date) {
+		return "", errPastMonth
+	}
 	err := s.settleAmount(ctx, &in)
 	if err != nil {
 		return "", err
@@ -113,6 +118,20 @@ func (s *Service) create(ctx context.Context, in ExpenseInput) (string, error) {
 
 // update changes an expense of the caller
 func (s *Service) update(ctx context.Context, id string, in ExpenseInput) error {
+	// An expense of a past month can still be corrected, but none can be moved into one
+	if isPastMonth(in.Date) {
+		date, err := s.queries.GetExpenseDate(ctx, expensesdb.GetExpenseDateParams{ID: id, UserID: auth.From(ctx).UserID})
+		if errors.Is(err, sql.ErrNoRows) {
+			return apperror.NotFound("Expense")
+		}
+		if err != nil {
+			return fmt.Errorf("failed to get expense date: %w", err)
+		}
+		if date != in.Date {
+			return errPastMonth
+		}
+	}
+
 	err := s.settleAmount(ctx, &in)
 	if err != nil {
 		return err
@@ -140,6 +159,13 @@ func (s *Service) delete(ctx context.Context, id string) error {
 		return apperror.NotFound("Expense")
 	}
 	return nil
+}
+
+var errPastMonth = apperror.New(apperror.CodeValidationFailed, http.StatusBadRequest, "The date must not be before this month")
+
+// isPastMonth reports whether a yyyy-mm-dd date is before the current month, which sorts like its yyyy-mm prefix
+func isPastMonth(date string) bool {
+	return date < time.Now().Format("2006-01")
 }
 
 // settleAmount makes the currency and the amount in Swiss francs fit the type's unit

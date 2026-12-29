@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"crypto/rsa"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -36,6 +37,7 @@ const (
 // server is the whole API on a fresh database, with a local stand-in for the Entra tenant
 type server struct {
 	t       *testing.T
+	db      *sql.DB
 	api     huma.API
 	handler http.Handler
 	signer  jose.Signer
@@ -64,6 +66,7 @@ func newServer(t *testing.T) *server {
 	db, err := database.Open(t.Context(), filepath.Join(dir, "spesr.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
+	s.db = db
 	s.api, s.handler = newRouter(&config.Config{EntraTenantID: testTenant, EntraClientID: testClient, EntraAuthority: s.issuer}, db, receipts.New(db, dir))
 	return s
 }
@@ -126,6 +129,7 @@ func (s *server) create(token, path string, body any) string {
 type object = map[string]any
 
 // seed adds a customer, a type of each unit and an expense of anna with a receipt
+// Expenses in these tests are far in the future, since past months take no new ones
 func (s *server) seed() (customer, meals, km, receipt, expense string) {
 	anna := s.employee("anna")
 	customer = s.create(anna, "/api/customers", object{"name": "Acme"})
@@ -133,7 +137,7 @@ func (s *server) seed() (customer, meals, km, receipt, expense string) {
 	km = s.create(s.finance(), "/api/expense-types", object{"name": "Car", "unit": "km"})
 	receipt = s.create(anna, "/api/receipts?filename=lunch.jpg", testutil.JPEG(s.t))
 	expense = s.create(anna, "/api/expenses", object{
-		"customerId": customer, "typeId": meals, "date": "2026-07-01", "description": "Lunch", "amount": 4590, "currency": "EUR", "amountChf": 4281, "companyCard": true, "receiptId": receipt,
+		"customerId": customer, "typeId": meals, "date": "2099-07-01", "description": "Lunch", "amount": 4590, "currency": "EUR", "amountChf": 4281, "companyCard": true, "receiptId": receipt,
 	})
 	return customer, meals, km, receipt, expense
 }
@@ -192,7 +196,7 @@ func TestOwnAndForeignExpenses(t *testing.T) {
 	s := newServer(t)
 	customer, meals, _, receipt, expense := s.seed()
 	anna, ben, finance := s.employee("anna"), s.employee("ben"), s.finance()
-	input := object{"customerId": customer, "typeId": meals, "date": "2026-07-02", "description": "", "amount": 100, "currency": "CHF", "companyCard": false}
+	input := object{"customerId": customer, "typeId": meals, "date": "2099-07-02", "description": "", "amount": 100, "currency": "CHF", "companyCard": false}
 
 	// Only the owner and finance see an expense and its receipt
 	for token, want := range map[string]int{anna: 1, finance: 1, ben: 0} {
@@ -226,6 +230,27 @@ func TestOwnAndForeignExpenses(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, s.call(anna, http.MethodDelete, "/api/expenses/"+expense, nil, nil))
 }
 
+func TestPastMonthsTakeNoExpenses(t *testing.T) {
+	s := newServer(t)
+	customer, meals, _, _, expense := s.seed()
+	anna := s.employee("anna")
+	now := time.Now()
+	firstDay := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+	lastMonth := firstDay.AddDate(0, 0, -1).Format(time.DateOnly)
+	save := func(method, path, date string) int {
+		return s.call(anna, method, path, object{"customerId": customer, "typeId": meals, "date": date, "description": "", "amount": 100, "currency": "CHF", "companyCard": false}, nil)
+	}
+
+	assert.Equal(t, http.StatusBadRequest, save(http.MethodPost, "/api/expenses", lastMonth))
+	assert.Equal(t, http.StatusOK, save(http.MethodPost, "/api/expenses", firstDay.Format(time.DateOnly)))
+
+	// Moving an expense must not get around it, while one that is already there can still be corrected
+	assert.Equal(t, http.StatusBadRequest, save(http.MethodPut, "/api/expenses/"+expense, lastMonth))
+	_, err := s.db.ExecContext(t.Context(), "UPDATE expenses SET date = ? WHERE id = ?", lastMonth, expense)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusNoContent, save(http.MethodPut, "/api/expenses/"+expense, lastMonth))
+}
+
 func TestExpenseAmounts(t *testing.T) {
 	s := newServer(t)
 	customer, meals, km, _, _ := s.seed()
@@ -248,7 +273,7 @@ func TestExpenseAmounts(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			body := object{"customerId": customer, "typeId": tt.typeID, "date": "2025-01-31", "description": "", "companyCard": false}
+			body := object{"customerId": customer, "typeId": tt.typeID, "date": "2099-01-31", "description": "", "companyCard": false}
 			for k, v := range tt.amounts {
 				body[k] = v
 			}
@@ -262,7 +287,7 @@ func TestExpenseAmounts(t *testing.T) {
 				Currency  *string `json:"currency"`
 				AmountCHF *int64  `json:"amountChf"`
 			}
-			s.call(anna, http.MethodGet, "/api/expenses?from=2025-01-31&to=2025-01-31", nil, &list)
+			s.call(anna, http.MethodGet, "/api/expenses?from=2099-01-31&to=2099-01-31", nil, &list)
 			require.Len(t, list, 1)
 			got, _ := json.Marshal(object{"amount": list[0].Amount, "currency": list[0].Currency, "amountChf": list[0].AmountCHF})
 			assert.JSONEq(t, tt.want, string(got))
@@ -360,17 +385,17 @@ func TestExport(t *testing.T) {
 	s := newServer(t)
 	customer, meals, km, _, expense := s.seed()
 	ben := s.employee("ben")
-	drive := s.create(ben, "/api/expenses", object{"customerId": customer, "typeId": km, "date": "2026-07-15", "description": "Drive", "amount": 1250, "companyCard": false})
+	drive := s.create(ben, "/api/expenses", object{"customerId": customer, "typeId": km, "date": "2099-07-15", "description": "Drive", "amount": 1250, "companyCard": false})
 	pdf := testutil.PDF(t, 1)
 	hotel := s.create(ben, "/api/expenses", object{
-		"customerId": customer, "typeId": meals, "date": "2026-07-31", "description": "Hotel", "amount": 20000, "currency": "CHF", "companyCard": false,
+		"customerId": customer, "typeId": meals, "date": "2099-07-31", "description": "Hotel", "amount": 20000, "currency": "CHF", "companyCard": false,
 		"receiptId": s.create(ben, "/api/receipts?filename=hotel.pdf", pdf),
 	})
-	s.create(ben, "/api/expenses", object{"customerId": customer, "typeId": km, "date": "2026-08-01", "description": "Next month", "amount": 100, "companyCard": false})
+	s.create(ben, "/api/expenses", object{"customerId": customer, "typeId": km, "date": "2099-08-01", "description": "Next month", "amount": 100, "companyCard": false})
 
 	export := func(token string) map[string][]byte {
 		var data []byte
-		require.Equal(t, http.StatusOK, s.call(token, http.MethodGet, "/api/export?from=2026-07-01&to=2026-07-31", nil, &data))
+		require.Equal(t, http.StatusOK, s.call(token, http.MethodGet, "/api/export?from=2099-07-01&to=2099-07-31", nil, &data))
 		archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		require.NoError(t, err)
 		files := map[string][]byte{}
@@ -383,7 +408,7 @@ func TestExport(t *testing.T) {
 		return files
 	}
 	rows := func(files map[string][]byte) [][]string {
-		book, err := excelize.OpenReader(bytes.NewReader(files["processed_expenses_2026-07.xlsx"]))
+		book, err := excelize.OpenReader(bytes.NewReader(files["processed_expenses_2099-07.xlsx"]))
 		require.NoError(t, err)
 		rows, err := book.GetRows("Sheet1")
 		require.NoError(t, err)
@@ -392,7 +417,7 @@ func TestExport(t *testing.T) {
 
 	// Finance gets everyone's expenses of the period, with the photo turned into a PDF and the PDF as it was
 	files := export(s.finance())
-	photo, document := "0000_1.7.2026_"+expense+".pdf", "0002_31.7.2026_"+hotel+".pdf"
+	photo, document := "0000_1.7.2099_"+expense+".pdf", "0002_31.7.2099_"+hotel+".pdf"
 	require.Len(t, files, 3)
 	conf, err := api.LoadConfiguration(api.ConfigurationOptions{Mode: api.ConfigurationModeStateless})
 	require.NoError(t, err)
@@ -400,9 +425,9 @@ func TestExport(t *testing.T) {
 	assert.Equal(t, pdf, files["receipts/"+document])
 	assert.Equal(t, [][]string{
 		{"PDF Index", "ID", "Date", "Customer", "User", "Picture", "Type", "Description", "Amount", "Company Card", "Receipt Status", "File Type", "Original Amount", "Currency", "Amount CHF"},
-		{"0", expense, "1.7.2026", "Acme", "anna", photo, "Meals", "Lunch", "42.81 CHF", "Yes", "Available", "image", "45.90", "EUR", "42.81"},
-		{"1", drive, "15.7.2026", "Acme", "ben", "", "Car", "Drive", "12.50 km", "No", "Missing"},
-		{"2", hotel, "31.7.2026", "Acme", "ben", document, "Meals", "Hotel", "200.00 CHF", "No", "Available", "pdf", "200.00", "CHF", "200.00"},
+		{"0", expense, "1.7.2099", "Acme", "anna", photo, "Meals", "Lunch", "42.81 CHF", "Yes", "Available", "image", "45.90", "EUR", "42.81"},
+		{"1", drive, "15.7.2099", "Acme", "ben", "", "Car", "Drive", "12.50 km", "No", "Missing"},
+		{"2", hotel, "31.7.2099", "Acme", "ben", document, "Meals", "Hotel", "200.00 CHF", "No", "Available", "pdf", "200.00", "CHF", "200.00"},
 	}, rows(files))
 
 	// Employees only get their own

@@ -67,6 +67,22 @@ func (q *Queries) DeleteExpense(ctx context.Context, arg DeleteExpenseParams) (i
 	return result.RowsAffected()
 }
 
+const getExpenseDate = `-- name: GetExpenseDate :one
+SELECT date FROM expenses WHERE id = ?1 AND user_id = ?2
+`
+
+type GetExpenseDateParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) GetExpenseDate(ctx context.Context, arg GetExpenseDateParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, getExpenseDate, arg.ID, arg.UserID)
+	var date string
+	err := row.Scan(&date)
+	return date, err
+}
+
 const listExpenses = `-- name: ListExpenses :many
 SELECT
     e.id, e.date, e.description, e.amount, e.currency, e.amount_chf, e.company_card,

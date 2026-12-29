@@ -57,6 +57,22 @@ test('keeps what the person entered while the receipt was read', async ({ page }
 	await expect(form.getByLabel('Amount in CHF')).toHaveValue('95');
 });
 
+test('turns down a receipt from a past month', async ({ page }) => {
+	await page.route('**/api/receipts/*/extract', (route) =>
+		route.fulfill({ json: { date: '2026-01-15' } })
+	);
+	const receipt = await photo(page);
+	const form = await openForm(page);
+	await form.getByLabel('A photo or a PDF').setInputFiles(receipt);
+	await expect(form.getByRole('alert')).toHaveText(/Past months are closed/);
+
+	// The calendar opens on this month and doesn't go back any further
+	await form.getByLabel('Date', { exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
+	await page.locator('[data-today]:not([data-outside-month])').last().click();
+	await expect(form.getByRole('alert')).toHaveCount(0);
+});
+
 test('saves an expense without a receipt', async ({ page }) => {
 	const description = `Without receipt ${crypto.randomUUID()}`;
 	const customer = `New customer ${crypto.randomUUID()}`;

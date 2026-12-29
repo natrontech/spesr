@@ -23,7 +23,7 @@
 	import ReceiptPreview from '#lib/receipts/receipt-preview.svelte';
 	import { formatDay, formatMoney } from '#lib/utils/format.ts';
 	import { showError } from '#lib/utils/notifications.ts';
-	import { getLocalTimeZone, today } from '@internationalized/date';
+	import { getLocalTimeZone, startOfMonth, today } from '@internationalized/date';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import { amountText, parseAmount, toChf } from './amounts.ts';
 	import { currencies } from './currencies.ts';
@@ -204,8 +204,14 @@
 	);
 	const amountChf = $derived(parseAmount(amountChfText));
 
+	const firstDay = startOfMonth(today(getLocalTimeZone()));
+	// An expense that already is in a past month can keep its date
+	const pastMonth = $derived(draft.date < firstDay.toString() && draft.date !== initial?.date);
+
 	const errors = $derived({
-		date: !draft.date && 'Pick a date',
+		date:
+			(!draft.date && 'Pick a date') ||
+			(pastMonth && 'Past months are closed, so pick a date in this month'),
 		typeId: !draft.typeId && 'Choose an expense type',
 		customerId: !draft.customerId && 'Choose a customer',
 		amount: !amount && 'Enter an amount like 12.50',
@@ -260,7 +266,8 @@
 
 {#snippet note(name: keyof typeof errors | 'description' | 'currency')}
 	{const error = $derived(name in errors && errors[name as keyof typeof errors])}
-	{#if submitted && error}
+	<!-- A receipt from a past month shows its error right away, before the person fills in the rest -->
+	{#if error && (submitted || fromReceipt.has(name))}
 		<Field.Error>{error}</Field.Error>
 	{:else if fromReceipt.has(name)}
 		<Field.Description class="flex items-center gap-1.5">
@@ -380,7 +387,11 @@
 
 						<Field.Field>
 							<Field.Label for="date">Date</Field.Label>
-							<DatePicker id="date" bind:value={() => draft.date, (value) => edit('date', value)} />
+							<DatePicker
+								id="date"
+								min={firstDay}
+								bind:value={() => draft.date, (value) => edit('date', value)}
+							/>
 							{@render note('date')}
 						</Field.Field>
 
