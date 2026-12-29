@@ -9,7 +9,7 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  frontend:
+  image:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,5 +37,6 @@ jobs:
         with:
           context: ./
           push: true
+          build-args: VERSION=${{ github.ref_name }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

@@ -1,5 +1,12 @@
-venv/
-streamlit/
-sk/node_modules/
-sk/.svelte-kit/
-sk/build/
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!backend
+!frontend
+**/node_modules
+**/.svelte-kit
+backend/data
+backend/frontend/dist/*
+!backend/frontend/dist/.gitkeep
+frontend/src/lib/paraglide
