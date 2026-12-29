@@ -1,0 +1,32 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - nilerr
+    - rowserrcheck
+    - sqlclosecheck
+    - unconvert
+  settings:
+    errcheck:
+      exclude-functions:
+        - (io.Closer).Close
+        - (*database/sql.Rows).Close
+        - (*database/sql.DB).Close
+        - fmt.Fprintf
+        - fmt.Fprint
+    gosec:
+      excludes:
+        # SQL built from strings, only ever interpolates whitelisted identifiers and placeholders
+        - G201
+        - G202
+  exclusions:
+    generated: strict
+    paths:
+      - internal/.*/.*db/
+formatters:
+  enable:
+    - gofmt
