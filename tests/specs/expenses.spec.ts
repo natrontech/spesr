@@ -122,10 +122,58 @@ test('zooms into a receipt without squeezing the form', async ({ page }) => {
 	expect((await amount.boundingBox())!.width).toBeCloseTo(amountWidth);
 });
 
+test('renders long lists in parts', async ({ page }) => {
+	await page.route('**/api/expenses?*', (route) =>
+		route.fulfill({
+			json: Array.from({ length: 150 }, (_, id) => ({
+				id: String(id),
+				user: { id: 'anna', name: 'Anna Muster', email: '', objectId: '' },
+				customer: { id: 'acme', name: 'Acme' },
+				type: { id: 'meals', name: 'Meals', unit: 'CHF' },
+				date: '2026-01-01',
+				description: 'One of many',
+				amount: 100,
+				currency: 'CHF',
+				amountChf: 100,
+				companyCard: false
+			}))
+		})
+	);
+	await page.reload();
+	await expect(expenseRow(page, 'One of many')).toHaveCount(100);
+	await page.getByRole('button', { name: 'Show more' }).filter({ visible: true }).click();
+	await expect(expenseRow(page, 'One of many')).toHaveCount(150);
+});
+
 test('shows a PDF receipt', async ({ page }) => {
 	const form = await openForm(page);
 	await form
 		.getByLabel('A photo or a PDF')
 		.setInputFiles({ name: 'invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf) });
 	await expect(form.locator('canvas')).toBeVisible();
+});
+
+test('focuses the search with the shortcut, but not behind a dialog', async ({ page }) => {
+	const search = page.getByRole('searchbox', { name: 'Search expenses' });
+	await expect(search).toBeVisible();
+	await page.keyboard.press('ControlOrMeta+f');
+	await expect(search).toBeFocused();
+
+	const form = await openForm(page);
+	await expect(form).toBeFocused();
+	await page.keyboard.press('ControlOrMeta+f');
+	await expect(form).toBeFocused();
+});
+
+test('opens the search from its icon on phones', async ({ page, isMobile }) => {
+	test.skip(!isMobile, 'Desktops always show the search box');
+	const search = page.getByRole('searchbox', { name: 'Search expenses' });
+	await page.getByRole('button', { name: 'Search', exact: true }).click();
+	await expect(search).toBeFocused();
+	await search.fill('Nothing is called this');
+	await expect(page.getByText('No matches.').filter({ visible: true })).toBeVisible();
+
+	// Closing it must not leave a filter behind that nobody sees
+	await page.getByRole('button', { name: 'Close search' }).click();
+	await expect(search).toHaveValue('');
 });

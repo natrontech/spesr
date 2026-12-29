@@ -43,17 +43,21 @@ test('keeps expenses and receipts from colleagues but shows them to finance', as
 	expect((await ben.delete(`/api/expenses/${expenseId}`)).status()).toBe(404);
 	expect(await (await fiona.get(file)).body()).toEqual(picture);
 
-	// Finance opens the expense without being able to change it
+	// Finance finds the expense only among everybody's, and opens it without being able to change it
 	await signIn(page, 'fiona');
+	await expect(page.getByRole('heading', { name: 'Your expenses' })).toBeVisible();
+	await expect(expenseRow(page, description)).toHaveCount(0);
+	await page.getByRole('link', { name: 'All expenses' }).click();
+	await expect(expenseRow(page, description).locator('img')).toBeVisible();
 	await expenseRow(page, description).getByRole('button').click();
 	const details = page.getByRole('dialog');
 	await expect(details.getByRole('img', { name: 'Receipt' })).toBeVisible();
 	await expect(details.getByRole('button', { name: 'Edit' })).toHaveCount(0);
 });
 
-test('exports a ZIP with the Excel list and the receipts', async ({ page }) => {
+test('exports a ZIP with everybody’s receipts and the Excel list', async ({ page }) => {
 	const { expenseId } = await createExpense('Export', await page.screenshot({ type: 'jpeg' }));
-	await signIn(page, 'anna');
+	await signIn(page, 'fiona', '/all-expenses');
 	await page.getByRole('button', { name: 'Export', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Export expenses' });
 	await dialog.getByRole('button', { name: 'This month' }).click();

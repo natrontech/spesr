@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	// Shared with the triggers of other popups in a filter row, so they all look the same
+	export const ghostTriggerClass =
+		'hover:bg-fill-hover aria-expanded:bg-fill-selected focus-visible:outline-ring h-7 gap-1 rounded-xs ps-2 pe-1.5 transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45';
+</script>
+
 <script lang="ts">
 	import { Select as SelectPrimitive } from 'bits-ui';
 	import { filledFieldClass } from '#lib/components/ui/input/index.js';
@@ -29,7 +35,7 @@
 					filledFieldClass,
 					'aria-expanded:bg-fill-selected data-placeholder:text-fg-muted dark:aria-expanded:bg-fill-selected data-[size=default]:h-(--h-md) data-[size=default]:ps-3.5 data-[size=default]:pe-2.5 data-[size=sm]:h-(--h-sm) data-[size=sm]:ps-3 data-[size=sm]:pe-2'
 				)
-			: 'hover:bg-fill-hover aria-expanded:bg-fill-selected focus-visible:outline-ring h-7 gap-1 rounded-xs ps-2 pe-1.5 transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45',
+			: ghostTriggerClass,
 		className
 	)}
 	{...restProps}

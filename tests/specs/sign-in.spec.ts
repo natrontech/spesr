@@ -11,8 +11,8 @@ async function expireToken(page: Page, changes: object = {}) {
 }
 
 test('returns to the page the person opened', async ({ page }) => {
-	await signIn(page, 'anna', '/customers');
-	await expect(page.getByRole('heading', { name: 'Customers' })).toBeVisible();
+	await signIn(page, 'anna', '/settings/customers');
+	await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 });
 
 test('renews an expired token without a new sign-in', async ({ page }) => {
@@ -22,14 +22,43 @@ test('renews an expired token without a new sign-in', async ({ page }) => {
 	const renewal = page.waitForResponse(`${mockUrl}/entra/token`);
 	await page.reload();
 	expect((await renewal).ok()).toBe(true);
-	await expect(page.getByRole('heading', { name: 'Expenses' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Your expenses' })).toBeVisible();
+});
+
+test('stays signed out although a renewal was still running', async ({ page }) => {
+	await signIn(page, 'anna');
+	const account = page.getByRole('button', { name: 'Account menu' });
+	await expect(account).toBeVisible();
+	await expireToken(page);
+
+	// Another period needs a new token, which arrives only after the person has signed out
+	let finish = () => {};
+	const finished = new Promise<void>((resolve) => (finish = resolve));
+	await page.route(`${mockUrl}/entra/token`, async (route) => {
+		await finished;
+		await route.continue();
+	});
+	const started = page.waitForRequest(`${mockUrl}/entra/token`);
+	await page.getByRole('button', { name: /^Period/ }).click();
+	await page.getByRole('button', { name: 'Previous year' }).click();
+	await page.getByRole('button', { name: /^January/ }).click();
+	await started;
+	await account.click();
+	await page.getByRole('menuitem', { name: 'Sign out' }).click();
+	const renewed = page.waitForResponse(`${mockUrl}/entra/token`);
+	finish();
+	await renewed;
+	await page.waitForURL('/auth/login');
+
+	await page.goto('/');
+	await expect(page.getByRole('link', { name: 'Anna Muster' })).toBeVisible();
 });
 
 test('signs in again before the expense form opens when Entra no longer renews the token', async ({
 	page
 }) => {
 	await signIn(page, 'anna');
-	await expect(page.getByRole('heading', { name: 'Expenses' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Your expenses' })).toBeVisible();
 	await expireToken(page, { refresh_token: 'ended' });
 
 	await page.getByRole('button', { name: 'Add expense' }).click();

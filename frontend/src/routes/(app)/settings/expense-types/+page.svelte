@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
 	import { api, call, type ExpenseType } from '#lib/api/index.ts';
+	import EmptyState from '#lib/components/empty-state.svelte';
 	import NameDialog from '#lib/components/name-dialog.svelte';
-	import PageHeader from '#lib/components/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Field from '#lib/components/ui/field/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
 	import DataTable from '#lib/components/ui/table/data-table.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import TagIcon from '@lucide/svelte/icons/tag';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -34,22 +35,27 @@
 {/snippet}
 {#snippet unitCell({ unit }: ExpenseType)}{units[unit]}{/snippet}
 
-<PageHeader title="Expense types" description="What people choose from when they add an expense.">
-	{#snippet actions()}
-		<Button shortcut="N" onclick={() => (editing = null)}>
-			<PlusIcon />Add expense type
-		</Button>
-	{/snippet}
-</PageHeader>
-
-<DataTable
-	columns={[
-		{ label: 'Name', value: ({ name }) => name, cell: nameCell },
-		{ label: 'Counted in', value: ({ unit }) => units[unit], cell: unitCell }
-	]}
-	rows={data.types}
-	onRowClick={(type) => (editing = type)}
-/>
+<div class="flex flex-col gap-3">
+	<Button class="self-end" onclick={() => (editing = null)}>
+		<PlusIcon />Add expense type
+	</Button>
+	{#if data.types.length}
+		<DataTable
+			columns={[
+				{ label: 'Name', value: ({ name }) => name, cell: nameCell },
+				{ label: 'Counted in', value: ({ unit }) => units[unit], cell: unitCell }
+			]}
+			rows={data.types}
+			onRowClick={(type) => (editing = type)}
+		/>
+	{:else}
+		<EmptyState
+			icon={TagIcon}
+			title="No expense types yet"
+			description="Add the first one, since every expense needs a type."
+		/>
+	{/if}
+</div>
 
 <NameDialog
 	bind:open={() => editing !== undefined, (open) => !open && (editing = undefined)}

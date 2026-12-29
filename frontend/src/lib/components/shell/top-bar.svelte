@@ -5,7 +5,7 @@
 	import Logo from '#lib/components/logo.svelte';
 	import { cn } from '#lib/utils.ts';
 	import AccountMenu from './account-menu.svelte';
-	import type { NavItem } from './nav.ts';
+	import { isActive, type NavItem } from './nav.ts';
 
 	let { nav, user }: { nav: NavItem[]; user: CurrentUser } = $props();
 </script>
@@ -24,7 +24,7 @@
 		</a>
 		<nav aria-label="Main" class="flex gap-1 max-sm:hidden">
 			{#each nav as item (item.url)}
-				{const active = $derived(item.url === page.url.pathname)}
+				{const active = $derived(isActive(item, page.url.pathname))}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- Spesr always lives at the root of its host -->
 				<a
 					href={item.url}

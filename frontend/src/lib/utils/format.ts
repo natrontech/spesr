@@ -21,6 +21,10 @@ export const formatMonth = (month: string) => monthFormatter.format(new Date(mon
 export const formatMoney = (hundredths: number, currency: string) =>
 	new Intl.NumberFormat(locale, { style: 'currency', currency }).format(hundredths / 100);
 
+// An amount in francs without the currency, for lists where francs go without saying
+export const formatFrancs = (hundredths: number) =>
+	(hundredths / 100).toLocaleString(locale, { minimumFractionDigits: 2 });
+
 export const formatDistance = (hundredths: number) => distanceFormatter.format(hundredths / 100);
 
 // The first letters of a name's first two words

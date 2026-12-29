@@ -12,13 +12,12 @@
 
 	interface Props {
 		expense: Expense;
-		// Finance reads everybody's expenses but only changes their own
-		editable: boolean;
-		onedit: () => void;
-		ondeleted: () => void;
+		// Without these, the expense is only shown, as finance reads everybody's expenses but doesn't change them
+		onedit?: () => void;
+		ondeleted?: () => void;
 	}
 
-	let { expense, editable, onedit, ondeleted }: Props = $props();
+	let { expense, onedit, ondeleted }: Props = $props();
 
 	const file = $derived(
 		expense.receipt &&
@@ -47,7 +46,7 @@
 		deleting = true;
 		try {
 			await call(api.DELETE('/api/expenses/{id}', { params: { path: { id: expense.id } } }));
-			ondeleted();
+			ondeleted?.();
 		} catch (error) {
 			showError('Failed to delete the expense', error);
 		} finally {
@@ -99,7 +98,7 @@
 		</div>
 	{/if}
 </div>
-{#if editable}
+{#if onedit}
 	<Sheet.Footer>
 		<Button
 			variant="ghost"

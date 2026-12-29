@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { cn } from '#lib/utils.ts';
-	import type { NavItem } from './nav.ts';
+	import { isActive, type NavItem } from './nav.ts';
 
 	let { nav }: { nav: NavItem[] } = $props();
 </script>
@@ -12,7 +12,7 @@
 	class="bg-surface fixed inset-x-0 bottom-0 z-(--z-nav) flex border-t pb-[env(safe-area-inset-bottom)] select-none sm:hidden"
 >
 	{#each nav as item (item.url)}
-		{const active = $derived(item.url === page.url.pathname)}
+		{const active = $derived(isActive(item, page.url.pathname))}
 		<!-- eslint-disable svelte/no-navigation-without-resolve -- Spesr always lives at the root of its host -->
 		<a
 			href={item.url}
