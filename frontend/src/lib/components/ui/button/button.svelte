@@ -53,13 +53,10 @@
 			size?: ButtonSize;
 			isLoading?: boolean;
 			autofocus?: boolean;
-			// A single key that clicks the button while focus is not in a text field
-			shortcut?: string;
 		};
 </script>
 
 <script lang="ts">
-	import * as Kbd from '#lib/components/ui/kbd/index.ts';
 	import { onMount } from 'svelte';
 
 	let {
@@ -73,7 +70,6 @@
 		isLoading = false,
 		autofocus = false,
 		onclick,
-		shortcut,
 		children,
 		...restProps
 	}: ButtonProps = $props();
@@ -85,24 +81,7 @@
 			setTimeout(() => ref?.focus(), 100);
 		}
 	});
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (!shortcut || disabled || event.metaKey || event.ctrlKey || event.altKey) return;
-		if (event.key.toLowerCase() !== shortcut.toLowerCase()) return;
-		const target = event.target;
-		if (
-			target instanceof HTMLInputElement ||
-			target instanceof HTMLTextAreaElement ||
-			(target instanceof HTMLElement && target.isContentEditable)
-		) {
-			return;
-		}
-		event.preventDefault();
-		ref?.click();
-	}
 </script>
-
-<svelte:document onkeydown={handleKeydown} />
 
 {#if href}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- href is a caller-supplied prop -->
@@ -138,15 +117,6 @@
 			)}
 		>
 			{@render children?.()}
-			{#if shortcut}
-				<!-- Touch devices have no keyboard to press it with -->
-				<Kbd.Root
-					variant={variant === 'default' ? 'default' : undefined}
-					class="pointer-coarse:hidden"
-				>
-					{shortcut.toUpperCase()}
-				</Kbd.Root>
-			{/if}
 		</span>
 	</button>
 {/if}

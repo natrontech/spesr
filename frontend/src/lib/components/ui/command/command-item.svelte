@@ -21,7 +21,5 @@
 	{...restProps}
 >
 	{@render children?.()}
-	<CheckIcon
-		class="text-fg ms-auto opacity-0 group-has-[[data-slot=command-shortcut]]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
-	/>
+	<CheckIcon class="text-fg ms-auto opacity-0 group-data-[checked=true]/command-item:opacity-100" />
 </CommandPrimitive.Item>
