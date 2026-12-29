@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseAmount, toChf } from './amounts';
+import { isSixSeven, parseAmount, toChf } from './amounts';
 
 test.each([
 	['12', 1200],
@@ -29,4 +29,15 @@ test('converts with the units a rate is for', () => {
 	expect(toChf(4250, 'EUR', rates)).toBe(3964);
 	expect(toChf(250000, 'JPY', rates)).toBe(1375);
 	expect(toChf(100, 'XAF', rates)).toBeUndefined();
+});
+
+test.each([
+	[6700, true],
+	[6799, true],
+	[1267, true],
+	[670, false],
+	[16700, false],
+	[6800, false]
+])('knows whether %j hundredths are a six seven', (hundredths, expected) => {
+	expect(isSixSeven(hundredths)).toBe(expected);
 });

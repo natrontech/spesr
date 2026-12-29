@@ -15,3 +15,7 @@ export function toChf(amount: number, currency: string, rates: Rates): number | 
 	const rate = rates.rates.find((rate) => rate.currency === currency);
 	return rate && Math.round((amount * rate.chf) / rate.units);
 }
+
+// Whether an amount is 67.xx or xx.67, which the form celebrates
+export const isSixSeven = (hundredths: number) =>
+	Math.floor(hundredths / 100) === 67 || hundredths % 100 === 67;

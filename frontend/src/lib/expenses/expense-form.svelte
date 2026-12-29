@@ -25,8 +25,9 @@
 	import { showError } from '#lib/utils/notifications.ts';
 	import { getLocalTimeZone, startOfMonth, today } from '@internationalized/date';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
-	import { amountText, parseAmount, toChf } from './amounts.ts';
+	import { amountText, isSixSeven, parseAmount, toChf } from './amounts.ts';
 	import { currencies } from './currencies.ts';
+	import SixSeven from './six-seven.svelte';
 
 	interface Props {
 		// The expense to edit, or undefined for a new one
@@ -462,4 +463,5 @@
 			<Button type="submit" isLoading={saving || uploading}>Save</Button>
 		</Sheet.Footer>
 	</form>
+	{#if amount && isSixSeven(amount)}<SixSeven />{/if}
 {/if}
