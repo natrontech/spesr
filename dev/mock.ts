@@ -85,7 +85,8 @@ async function readReceipt(schema: any) {
   await new Promise((resolve) => setTimeout(resolve, 1000));
   const types: string[] = schema.properties.expense_type.anyOf[0].enum;
   return JSON.stringify({
-    date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    is_receipt: true,
+    date: new Date().toISOString().slice(0, 10),
     amount: 42.5,
     currency: "EUR",
     expense_type:

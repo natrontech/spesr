@@ -98,6 +98,7 @@ func (s *Service) handleExtract(ctx context.Context, in *struct {
 
 // answer is the JSON the model gives, where null stands for what the receipt doesn't show
 type answer struct {
+	IsReceipt   bool     `json:"is_receipt"`
 	Date        *string  `json:"date"`
 	Amount      *float64 `json:"amount"`
 	Currency    *string  `json:"currency"`
@@ -140,6 +141,10 @@ func (s *Service) suggest(ctx context.Context, contentType string, file []byte, 
 // suggestion keeps the parts of the answer that make sense, since not every provider enforces the schema
 func (a answer) suggestion(typeIDs map[string]string) Suggestion {
 	s := Suggestion{}
+	// Models tend to fill in the other fields even for a picture that has nothing to do with a purchase
+	if !a.IsReceipt {
+		return s
+	}
 	if a.Date != nil {
 		date, err := time.Parse(time.DateOnly, *a.Date)
 		// Receipts aren't from the future, and a day of slack covers time zones ahead of the server's
@@ -161,8 +166,12 @@ func (a answer) suggestion(typeIDs map[string]string) Suggestion {
 			s.TypeID = &id
 		}
 	}
-	if a.Description != nil && strings.TrimSpace(*a.Description) != "" {
-		s.Description = a.Description
+	if a.Description != nil {
+		// Some models write null as text
+		description := strings.TrimSpace(*a.Description)
+		if description != "" && !strings.EqualFold(description, "null") {
+			s.Description = &description
+		}
 	}
 	return s
 }
@@ -170,6 +179,7 @@ func (a answer) suggestion(typeIDs map[string]string) Suggestion {
 func prompt() string {
 	return `Read this receipt for an expense report and answer with these fields. Use null for everything the receipt doesn't clearly show, and never guess.
 
+- is_receipt: whether the file itself is proof of a purchase, like a receipt, an invoice, a ticket or an order confirmation. It is false for anything else, such as a screenshot of an app or a photo of something, even if amounts or dates appear in it. If it is false, use null for all other fields.
 - date: the day of the purchase, or the invoice date of an invoice, as YYYY-MM-DD. Dates are usually day first, but month first on receipts from the US. Today is ` + time.Now().Format(time.DateOnly) + `.
 - amount: the total that was paid, including taxes and tip.
 - currency: the ISO 4217 code of that total. Use CHF for "Fr." and "SFr.", and tell currencies that share a symbol like "$" apart by the merchant's country.
@@ -184,16 +194,26 @@ func schema(typeNames []string) map[string]any {
 	return map[string]any{
 		"type":                 "object",
 		"additionalProperties": false,
-		"required":             []string{"date", "amount", "currency", "expense_type", "description"},
-		"properties": map[string]any{
-			"date":     nullable("string"),
-			"amount":   nullable("number"),
-			"currency": nullable("string"),
-			"expense_type": map[string]any{"anyOf": []any{
+		"required":             []string{"is_receipt", "date", "amount", "currency", "expense_type", "description"},
+		// Models answer in the order of the schema, and a struct keeps is_receipt first where a map would sort the names
+		// That way the model decides whether this is a receipt before it looks for values
+		"properties": struct {
+			IsReceipt   any `json:"is_receipt"`
+			Date        any `json:"date"`
+			Amount      any `json:"amount"`
+			Currency    any `json:"currency"`
+			ExpenseType any `json:"expense_type"`
+			Description any `json:"description"`
+		}{
+			IsReceipt: map[string]any{"type": "boolean"},
+			Date:      nullable("string"),
+			Amount:    nullable("number"),
+			Currency:  nullable("string"),
+			ExpenseType: map[string]any{"anyOf": []any{
 				map[string]any{"type": "string", "enum": typeNames},
 				map[string]any{"type": "null"},
 			}},
-			"description": nullable("string"),
+			Description: nullable("string"),
 		},
 	}
 }

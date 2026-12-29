@@ -22,7 +22,7 @@ import (
 
 var types = []expensetypes.ExpenseType{{ID: "meals", Name: "Meals", Unit: "CHF"}, {ID: "km", Name: "Kilometre", Unit: "km"}}
 
-const goodAnswer = `{"date":"2026-07-01","amount":45.9,"currency":"EUR","expense_type":"Meals","description":"Lunch"}`
+const goodAnswer = `{"is_receipt":true,"date":"2026-07-01","amount":45.9,"currency":"EUR","expense_type":"Meals","description":"Lunch"}`
 
 func TestSuggestionDropsWhatMakesNoSense(t *testing.T) {
 	tomorrow := time.Now().AddDate(0, 0, 3).Format(time.DateOnly)
@@ -40,10 +40,12 @@ func TestSuggestionDropsWhatMakesNoSense(t *testing.T) {
 		"credit note":   {`{"amount":-12.5}`, Suggestion{}},
 		"rounds":        {`{"amount":19.99}`, Suggestion{Amount: new(int64(1999))}},
 		"blank details": {`{"description":" "}`, Suggestion{}},
+		"null as text":  {`{"description":"null"}`, Suggestion{}},
+		"no receipt":    {`{"is_receipt":false,"date":"2020-01-29","amount":42.5,"currency":"CHF","expense_type":"Meals","description":"Lunch"}`, Suggestion{}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			var a answer
+			a := answer{IsReceipt: true}
 			require.NoError(t, json.Unmarshal([]byte(tt.answer), &a))
 			assert.Equal(t, tt.want, a.suggestion(map[string]string{"Meals": "meals"}))
 		})
@@ -89,6 +91,7 @@ func TestProviders(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, new("meals"), got.TypeID)
 			assert.Contains(t, request, "Meals")
+			assert.Contains(t, request, `"properties":{"is_receipt"`, "the model has to decide this before it reads any values")
 			assert.NotContains(t, request, "Kilometre", "a receipt is never about kilometres")
 
 			_, err = suggest(p.cutOff, `{"date":"2026-07-01","am`)
