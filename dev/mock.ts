@@ -1,0 +1,221 @@
+// Stands in for Entra ID, the AI providers and the exchange rate feed, so Spesr runs on a laptop without any of them
+import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { createServer, type IncomingMessage } from "node:http";
+
+const port = Number(process.env.MOCK_PORT ?? 9100);
+const issuer = `http://localhost:${port}/entra`;
+const tenantId = "11111111-1111-4111-8111-111111111111";
+const clientId = "spesr-dev";
+const tokenLifetime = 3600;
+
+// The keys double as refresh tokens, so tests get a token without a browser
+const people: Record<
+  string,
+  { name: string; email: string; objectId: string; roles?: string[] }
+> = {
+  anna: {
+    name: "Anna Muster",
+    email: "anna.muster@example.com",
+    objectId: "anna-object-id",
+  },
+  ben: {
+    name: "Ben Beispiel",
+    email: "ben.beispiel@example.com",
+    objectId: "ben-object-id",
+  },
+  fiona: {
+    name: "Fiona Finanz",
+    email: "fiona.finanz@example.com",
+    objectId: "fiona-object-id",
+    roles: ["Spesr.Finance"],
+  },
+};
+
+// A new key on every start is fine, as the backend fetches the keys again when it meets an unknown one
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+});
+const keyId = randomUUID();
+
+const base64url = (value: unknown) =>
+  Buffer.from(JSON.stringify(value)).toString("base64url");
+
+function jwt(claims: Record<string, unknown>) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = base64url({ alg: "RS256", typ: "JWT", kid: keyId });
+  const body = base64url({
+    iss: issuer,
+    aud: clientId,
+    iat: now,
+    exp: now + tokenLifetime,
+    tid: tenantId,
+    ver: "2.0",
+    ...claims,
+  });
+  return `${head}.${body}.${sign("RSA-SHA256", Buffer.from(`${head}.${body}`), privateKey).toString("base64url")}`;
+}
+
+function tokens(key: string) {
+  const { name, email, objectId, roles } = people[key];
+  const claims = {
+    sub: objectId,
+    oid: objectId,
+    name,
+    preferred_username: email,
+    roles,
+  };
+  return {
+    token_type: "Bearer",
+    expires_in: tokenLifetime,
+    scope: "openid profile email offline_access access_as_user",
+    access_token: jwt({ ...claims, scp: "access_as_user" }),
+    id_token: jwt(claims),
+    refresh_token: key,
+  };
+}
+
+async function readBody(request: IncomingMessage) {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk);
+  return Buffer.concat(chunks).toString();
+}
+
+// Every receipt is yesterday's lunch in Germany, so the form has a currency to convert
+async function readReceipt(schema: any) {
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  const types: string[] = schema.properties.expense_type.anyOf[0].enum;
+  return JSON.stringify({
+    date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    amount: 42.5,
+    currency: "EUR",
+    expense_type:
+      types.find((type) => /meal|food|essen|verpflegung/i.test(type)) ??
+      types[0],
+    description: "Café Central, lunch",
+  });
+}
+
+function rates(day: string) {
+  const date = `${day.slice(6, 8)}.${day.slice(4, 6)}.${day.slice(0, 4)}`;
+  const rate = (currency: string, chf: string) =>
+    `<devise code="${currency.slice(-3).toLowerCase()}"><waehrung>${currency}</waehrung><kurs>${chf}</kurs></devise>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><wechselkurse><datum>${date}</datum>${rate("1 EUR", "0.94")}${rate("1 USD", "0.81")}${rate("1 GBP", "1.08")}${rate("100 JPY", "0.55")}</wechselkurse>`;
+}
+
+// Other websites must not get at the tokens, neither directly nor through a domain of theirs that points to this machine
+const isLocal = (origin?: string) =>
+  /^http:\/\/localhost(:\d+)?$/.test(origin ?? "");
+
+createServer(async (request, response) => {
+  if (!isLocal(`http://${request.headers.host}`))
+    return response.writeHead(403).end();
+
+  const { origin } = request.headers;
+  const url = new URL(request.url!, issuer);
+  const send = (body: string, type: string, status = 200) =>
+    response
+      .writeHead(status, {
+        "Content-Type": type,
+        ...(isLocal(origin) && { "Access-Control-Allow-Origin": origin }),
+      })
+      .end(body);
+  const json = (body: unknown, status?: number) =>
+    send(JSON.stringify(body), "application/json", status);
+
+  switch (url.pathname) {
+    case "/entra/.well-known/openid-configuration":
+      return json({
+        issuer,
+        authorization_endpoint: `${issuer}/authorize`,
+        token_endpoint: `${issuer}/token`,
+        jwks_uri: `${issuer}/keys`,
+        id_token_signing_alg_values_supported: ["RS256"],
+      });
+
+    case "/entra/keys":
+      return json({
+        keys: [
+          {
+            ...publicKey.export({ format: "jwk" }),
+            kid: keyId,
+            use: "sig",
+            alg: "RS256",
+          },
+        ],
+      });
+
+    case "/entra/authorize": {
+      // Without a person in the URL yet, this is the page to pick one
+      const key = url.searchParams.get("person");
+      if (!key) {
+        const links = Object.entries(people).map(([key, { name, roles }]) => {
+          url.searchParams.set("person", key);
+          return `<p><a href="${url.href.replaceAll("&", "&amp;")}">${name}${roles ? " (finance)" : ""}</a></p>`;
+        });
+        return send(
+          `<!doctype html><meta name="viewport" content="width=device-width"><title>Sign in</title><body style="font-family:sans-serif;padding:2rem"><h1>Sign in as</h1>${links.join("")}`,
+          "text/html; charset=utf-8",
+        );
+      }
+      const target = new URL(url.searchParams.get("redirect_uri")!);
+      target.searchParams.set("state", url.searchParams.get("state")!);
+      target.searchParams.set(
+        "code",
+        base64url({ key, challenge: url.searchParams.get("code_challenge") }),
+      );
+      return response.writeHead(302, { Location: target.href }).end();
+    }
+
+    case "/entra/token": {
+      const form = new URLSearchParams(await readBody(request));
+      if (form.get("grant_type") === "authorization_code") {
+        const { key, challenge } = JSON.parse(
+          Buffer.from(form.get("code")!, "base64url").toString(),
+        );
+        const verifier = createHash("sha256").update(
+          form.get("code_verifier")!,
+        );
+        if (verifier.digest("base64url") === challenge)
+          return json(tokens(key));
+      } else if (people[form.get("refresh_token")!]) {
+        return json(tokens(form.get("refresh_token")!));
+      }
+      return json({ error: "invalid_grant" }, 400);
+    }
+
+    case "/anthropic/v1/messages": {
+      const { model, output_config } = JSON.parse(await readBody(request));
+      return json({
+        id: "msg_mock",
+        type: "message",
+        role: "assistant",
+        model,
+        stop_reason: "end_turn",
+        content: [
+          {
+            type: "text",
+            text: await readReceipt(output_config.format.schema),
+          },
+        ],
+        usage: { input_tokens: 1500, output_tokens: 60 },
+      });
+    }
+
+    case "/openai/chat/completions": {
+      const { response_format } = JSON.parse(await readBody(request));
+      const content = await readReceipt(response_format.json_schema.schema);
+      return json({
+        choices: [{ message: { content }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 1500, completion_tokens: 60 },
+      });
+    }
+
+    case "/rates":
+      return send(rates(url.searchParams.get("d")!), "application/xml");
+
+    default:
+      return json({ error: "not found" }, 404);
+  }
+}).listen(port, () =>
+  console.log(`Mock listens on ${issuer.replace("/entra", "")}`),
+);

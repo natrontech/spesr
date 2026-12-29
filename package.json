@@ -1,0 +1,14 @@
+{
+	"name": "spesr-repo",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "./dev/start.sh",
+		"build": "pnpm --filter spesr-frontend build",
+		"check": "pnpm -r check",
+		"lint": "pnpm -r lint",
+		"test": "pnpm --filter spesr-frontend test",
+		"test:e2e": "pnpm build && pnpm --filter spesr-tests test"
+	},
+	"packageManager": "pnpm@10.34.5"
+}
