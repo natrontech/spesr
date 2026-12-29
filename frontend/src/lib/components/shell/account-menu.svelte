@@ -5,8 +5,6 @@
 	import { signOut } from '#lib/auth.ts';
 	import * as Avatar from '#lib/components/ui/avatar/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
-	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-	import { cn } from '#lib/utils.ts';
 	import { initials } from '#lib/utils/format.ts';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
@@ -14,16 +12,7 @@
 	import SunIcon from '@lucide/svelte/icons/sun';
 	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
 
-	let {
-		user,
-		variant
-	}: {
-		user: CurrentUser;
-		// row: the sidebar's account row; rail: the avatar at the foot of the rail; avatar: the phone top bar
-		variant: 'row' | 'rail' | 'avatar';
-	} = $props();
-
-	let open = $state(false);
+	let { user }: { user: CurrentUser } = $props();
 
 	const themes = [
 		{ value: 'light', label: 'Light', icon: SunIcon },
@@ -46,46 +35,17 @@
 	let userInitials = $derived(initials(user.name));
 </script>
 
-<DropdownMenu.Root bind:open>
-	<Tooltip.Root disabled={open || variant !== 'rail'}>
-		<Tooltip.Trigger>
-			{#snippet child({ props: tooltipProps })}
-				<DropdownMenu.Trigger {...tooltipProps}>
-					{#snippet child({ props })}
-						<button
-							{...props}
-							type="button"
-							aria-label={variant === 'row' ? undefined : 'Account menu'}
-							class={cn(
-								'focus-visible:outline-ring flex items-center rounded-sm outline-offset-[-2px] focus-visible:outline-2',
-								variant === 'row' &&
-									'text-fg hover:bg-fill-hover data-[state=open]:bg-fill-selected h-9 w-full gap-2.5 px-2.5 text-start text-sm transition-colors duration-(--dur-fast) active:scale-(--press-scale)',
-								variant === 'rail' &&
-									'hover:bg-fill-hover data-[state=open]:bg-fill-selected size-9 justify-center',
-								variant === 'avatar' && 'rounded-full'
-							)}
-						>
-							<Avatar.Root class={variant === 'avatar' ? 'size-8' : 'size-5'}>
-								<Avatar.Fallback class={variant === 'avatar' ? undefined : 'text-[9px]'}>
-									{userInitials}
-								</Avatar.Fallback>
-							</Avatar.Root>
-							{#if variant === 'row'}
-								<span class="min-w-0 truncate">{user.name}</span>
-							{/if}
-						</button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-			{/snippet}
-		</Tooltip.Trigger>
-		<Tooltip.Content side="right">{user.name}</Tooltip.Content>
-	</Tooltip.Root>
-
-	<DropdownMenu.Content
-		class="bg-surface-raised w-60"
-		side={variant === 'avatar' ? 'bottom' : 'top'}
-		align={variant === 'avatar' ? 'end' : 'start'}
+<DropdownMenu.Root>
+	<DropdownMenu.Trigger
+		class="focus-visible:outline-ring rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+		aria-label="Account menu"
 	>
+		<Avatar.Root class="size-8">
+			<Avatar.Fallback>{userInitials}</Avatar.Fallback>
+		</Avatar.Root>
+	</DropdownMenu.Trigger>
+
+	<DropdownMenu.Content class="bg-surface-raised w-60" align="end">
 		<div class="flex items-center gap-3 px-2 py-2">
 			<Avatar.Root class="size-10">
 				<Avatar.Fallback>{userInitials}</Avatar.Fallback>

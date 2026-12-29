@@ -62,10 +62,10 @@
 	}
 
 	/* The app keeps room for the scrollbar so pages and tabs don't shift sideways when one gets long enough to scroll */
-	/* The reserved gutter shows the root background, which matches the shell around the page panel */
+	/* The reserved gutter shows the root background, which matches the page */
 	html:has([data-app-shell]) {
 		scrollbar-gutter: stable;
-		background-color: var(--sidebar);
+		background-color: var(--surface);
 	}
 
 	/* Names are interpolated into sentences, so a long unbroken one wraps instead of pushing the page sideways */

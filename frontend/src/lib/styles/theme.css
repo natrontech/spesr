@@ -20,7 +20,6 @@
 	--z-overlay: 40;
 	--z-popover: 50;
 	--z-toast: 60;
-	--z-tooltip: 70;
 	--corner-scale: 1;
 	--halo-width: 3px;
 	--dur-fast: 120ms;
@@ -68,10 +67,6 @@
 	--elevation-thumb: 0 1px 2px rgb(0 0 0 / 0.2);
 	--elevation-selected: 0 1px 2px rgb(31 29 27 / 0.06), 0 4px 14px rgb(31 29 27 / 0.07);
 	--border-selected: color-mix(in oklab, var(--border-strong) 40%, var(--border));
-	--sidebar: #f4f4f4;
-	--sidebar-fill-muted: #eaeaea;
-	--sidebar-fill-hover: #e6e6e6;
-	--sidebar-fill-selected: #e2e2e2;
 	--primary: #0a0a0a;
 	--primary-fg: #ffffff;
 	--primary-hover: color-mix(in oklab, var(--primary), var(--primary-fg) 15%);
@@ -116,10 +111,6 @@
 	--elevation-overlay: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.7);
 	--elevation-thumb: 0 1px 2px rgb(0 0 0 / 0.5);
 	--elevation-selected: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.5);
-	--sidebar: #1b1b1b;
-	--sidebar-fill-muted: #2c2c2c;
-	--sidebar-fill-hover: #313131;
-	--sidebar-fill-selected: #353535;
 	--primary: #ededed;
 	--primary-fg: #000000;
 	--primary-hover: color-mix(in oklab, var(--primary), var(--primary-fg) 7%);
@@ -127,13 +118,6 @@
 	--primary-control-fg: var(--primary-fg);
 	--primary-edge: transparent;
 	color-scheme: dark;
-}
-
-/* The sidebar has its own colour, lighter than the page in dark mode, so the fills on it are tuned to the sidebar instead of the page */
-[data-sidebar] {
-	--fill-muted: var(--sidebar-fill-muted);
-	--fill-hover: var(--sidebar-fill-hover);
-	--fill-selected: var(--sidebar-fill-selected);
 }
 
 /* A squircle fills more of its corner than a circle, so it needs a larger radius to look as round */
@@ -247,7 +231,6 @@
 	--color-danger-fill: var(--danger-fill);
 	--color-danger-fill-hover: var(--danger-fill-hover);
 	--color-danger-fill-fg: var(--danger-fill-fg);
-	--color-sidebar: var(--sidebar);
 	--color-primary-hover: var(--primary-hover);
 	--color-primary-control: var(--primary-control);
 	--color-primary-control-fg: var(--primary-control-fg);
