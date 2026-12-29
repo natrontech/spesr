@@ -1,0 +1,124 @@
+<script lang="ts">
+	import { api, call, type Expense } from '#lib/api/index.ts';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Sheet from '#lib/components/ui/sheet/index.ts';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import ReceiptPreview from '#lib/receipts/receipt-preview.svelte';
+	import { formatDay, formatMoney } from '#lib/utils/format.ts';
+	import { showError } from '#lib/utils/notifications.ts';
+	import { amountLabel } from './labels.ts';
+
+	interface Props {
+		expense: Expense;
+		// Finance reads everybody's expenses but only changes their own
+		editable: boolean;
+		onedit: () => void;
+		ondeleted: () => void;
+	}
+
+	let { expense, editable, onedit, ondeleted }: Props = $props();
+
+	const file = $derived(
+		expense.receipt &&
+			(call(
+				api.GET('/api/receipts/{id}/file', {
+					params: { path: { id: expense.receipt.id } },
+					parseAs: 'blob'
+				})
+			) as Promise<unknown> as Promise<Blob>)
+	);
+
+	const details = $derived([
+		{ label: m.date(), value: formatDay(expense.date) },
+		{ label: m.expense_type(), value: expense.type.name },
+		{ label: m.customer(), value: expense.customer.name },
+		{ label: m.person(), value: expense.user.name },
+		{ label: m.paid_with_the_company_card(), value: expense.companyCard ? m.yes() : m.no() },
+		{ label: m.description(), value: expense.description || '–' }
+	]);
+
+	let confirming = $state(false);
+	let deleting = $state(false);
+
+	async function remove() {
+		confirming = false;
+		deleting = true;
+		try {
+			await call(api.DELETE('/api/expenses/{id}', { params: { path: { id: expense.id } } }));
+			ondeleted();
+		} catch (error) {
+			showError(m.failed_to_delete_the_expense(), error);
+		} finally {
+			deleting = false;
+		}
+	}
+</script>
+
+<Sheet.Header>
+	<Sheet.Title class="text-display-s tabular-nums">{amountLabel(expense)}</Sheet.Title>
+	{#if expense.currency && expense.currency !== 'CHF'}
+		<Sheet.Description class="tabular-nums">
+			{formatMoney(expense.amountChf!, 'CHF')}
+		</Sheet.Description>
+	{/if}
+</Sheet.Header>
+<div class="flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
+	<div class="w-full lg:max-w-sm lg:overflow-y-auto">
+		<dl class="flex flex-col gap-4 px-6 pt-2 pb-6">
+			{#each details as { label, value } (label)}
+				<div class="flex flex-col gap-0.5">
+					<dt class="text-caption text-fg-muted">{label}</dt>
+					<dd class="text-body whitespace-pre-line">{value}</dd>
+				</div>
+			{/each}
+			{#if !file}
+				<div class="flex flex-col gap-0.5">
+					<dt class="text-caption text-fg-muted">{m.receipt()}</dt>
+					<dd class="text-body">{m.no_receipt()}</dd>
+				</div>
+			{/if}
+		</dl>
+	</div>
+	{#if file}
+		<div
+			data-receipt
+			class="flex flex-col border-t max-lg:h-[60dvh] max-lg:flex-none lg:min-h-0 lg:flex-1 lg:border-s lg:border-t-0"
+		>
+			{#await file}
+				<Skeleton class="flex-1 rounded-none" />
+			{:then file}
+				<ReceiptPreview {file} />
+			{:catch}
+				<p class="text-control text-fg-muted p-6">{m.failed_to_load_the_receipt()}</p>
+			{/await}
+		</div>
+	{/if}
+</div>
+{#if editable}
+	<Sheet.Footer>
+		<Button
+			variant="ghost"
+			class="text-danger-fg me-auto"
+			isLoading={deleting}
+			onclick={() => (confirming = true)}
+		>
+			{m.delete()}
+		</Button>
+		<Button onclick={onedit}>{m.edit()}</Button>
+	</Sheet.Footer>
+{/if}
+
+<AlertDialog.Root bind:open={confirming}>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>{m.delete_this_expense()}</AlertDialog.Title>
+			<AlertDialog.Description>{m.its_receipt_is_deleted_too()}</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>{m.cancel()}</AlertDialog.Cancel>
+			<AlertDialog.Action variant="destructive" onclick={remove}>{m.delete()}</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

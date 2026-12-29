@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@import './lib/styles/styles.css';
+
+/* Widths of the shell's sidebar and of the rail it collapses to */
+:root {
+	--sidebar-w: 256px;
+	--rail-w: 60px;
+}
+
+/* The shadcn-svelte names that some components still use, mapped onto the design tokens */
+@theme inline {
+	--color-background: var(--canvas);
+	--color-popover: var(--surface-raised);
+	--color-muted: var(--fill-muted);
+	--color-muted-foreground: var(--fg-muted);
+	--color-input: var(--border);
+}
+
+@utility no-scrollbar {
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}

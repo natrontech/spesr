@@ -1,0 +1,254 @@
+@import './fonts.css';
+
+/* A .light or .dark element forces its mode on its subtree, such as a preview, so .light inside a dark page opts out of dark: utilities */
+@variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+
+/* The light theme, which .dark below overrides */
+:root,
+.light {
+	--h-xs: 26px;
+	--h-sm: 34px;
+	--h-md: 42px;
+	--h-xl: 48px;
+	--row-dense: 36px;
+	--row-2line: 52px;
+	--dialog-sm: 420px;
+	--dialog-md: 480px;
+	--sheet-w: 560px;
+	--toast-w: 340px;
+	--z-nav: 20;
+	--z-overlay: 40;
+	--z-popover: 50;
+	--z-toast: 60;
+	--z-tooltip: 70;
+	--corner-scale: 1;
+	--halo-width: 3px;
+	--dur-fast: 120ms;
+	--dur-base: 200ms;
+	--dur-slow: 280ms;
+	--slide: 24px;
+	--press-scale: 0.98;
+	--pop-scale: 0.96;
+	--t-skeleton-delay: 150ms;
+	--t-pulse: 1600ms;
+
+	--canvas: #fefefe;
+	--surface: #fefefe;
+	--surface-raised: #fefefe;
+	--surface-sunken: #f4f4f4;
+	--fill-muted: #f1f1f1;
+	--fill-hover: #ededed;
+	--fill-row-hover: #f9f9f9;
+	--fill-selected: #eaeaea;
+	--fill-skeleton: #ededed;
+	--border: #e7e7e7;
+	--border-strong: #8c8c8c;
+	--border-control: #8c8c8c;
+	--fg: #0a0a0a;
+	--fg-muted: #5e5e5e;
+	--fg-subtle: #a3a3a3;
+	--inverse: #111111;
+	--inverse-fg: #fafafa;
+	--inverse-muted: #b5b5b5;
+	--inverse-hover: #262626;
+	--inverse-border: transparent;
+	--success-solid: #319751;
+	--warning-solid: #c5770f;
+	--danger-solid: #d73337;
+	--danger-fg: #b32228;
+	--danger-soft: #fff1f0;
+	--danger-fill: #c52b30;
+	--danger-fill-hover: #b32228;
+	--danger-fill-fg: #ffffff;
+	--scrim: rgb(18 17 16 / 0.4);
+	--ring: #0a0a0a;
+	--ring-halo: rgb(10 10 10 / 0.24);
+	--elevation-popover: 0 1px 2px rgb(31 29 27 / 0.06), 0 8px 24px -6px rgb(31 29 27 / 0.14);
+	--elevation-overlay: 0 2px 4px rgb(31 29 27 / 0.06), 0 16px 40px -8px rgb(31 29 27 / 0.2);
+	--elevation-thumb: 0 1px 2px rgb(0 0 0 / 0.2);
+	--elevation-selected: 0 1px 2px rgb(31 29 27 / 0.06), 0 4px 14px rgb(31 29 27 / 0.07);
+	--border-selected: color-mix(in oklab, var(--border-strong) 40%, var(--border));
+	--sidebar: #f4f4f4;
+	--sidebar-fill-muted: #eaeaea;
+	--sidebar-fill-hover: #e6e6e6;
+	--sidebar-fill-selected: #e2e2e2;
+	--primary: #0a0a0a;
+	--primary-fg: #ffffff;
+	--primary-hover: color-mix(in oklab, var(--primary), var(--primary-fg) 15%);
+	--primary-control: var(--primary);
+	--primary-control-fg: var(--primary-fg);
+	--primary-edge: transparent;
+}
+
+.dark {
+	--canvas: #0a0a0a;
+	--surface: #0d0d0d;
+	--surface-raised: #141414;
+	--surface-sunken: #121212;
+	--fill-muted: #171717;
+	--fill-hover: #1b1b1b;
+	--fill-row-hover: #111111;
+	--fill-selected: #1f1f1f;
+	--fill-skeleton: #1a1a1a;
+	--border: #1e1e1e;
+	--border-strong: #6b6b6b;
+	--border-control: #6b6b6b;
+	--fg: #ededed;
+	--fg-muted: #a1a1a1;
+	--fg-subtle: #666666;
+	--inverse: #2b2b2b;
+	--inverse-fg: #ededed;
+	--inverse-muted: #b5b5b5;
+	--inverse-hover: #363636;
+	--inverse-border: #3a3a3a;
+	--success-solid: #54b66e;
+	--warning-solid: #eba941;
+	--danger-solid: #f45a56;
+	--danger-fg: #ff8f8d;
+	--danger-soft: #3b1e1e;
+	--danger-fill: #c52b30;
+	--danger-fill-hover: #b32228;
+	--danger-fill-fg: #ffffff;
+	--scrim: rgb(0 0 0 / 0.6);
+	--ring: #ededed;
+	--ring-halo: rgb(237 237 237 / 0.24);
+	--elevation-popover: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -6px rgb(0 0 0 / 0.6);
+	--elevation-overlay: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+	--elevation-thumb: 0 1px 2px rgb(0 0 0 / 0.5);
+	--elevation-selected: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.5);
+	--sidebar: #1b1b1b;
+	--sidebar-fill-muted: #2c2c2c;
+	--sidebar-fill-hover: #313131;
+	--sidebar-fill-selected: #353535;
+	--primary: #ededed;
+	--primary-fg: #000000;
+	--primary-hover: color-mix(in oklab, var(--primary), var(--primary-fg) 7%);
+	--primary-control: var(--primary);
+	--primary-control-fg: var(--primary-fg);
+	--primary-edge: transparent;
+	color-scheme: dark;
+}
+
+/* The sidebar has its own colour, lighter than the page in dark mode, so the fills on it are tuned to the sidebar instead of the page */
+[data-sidebar] {
+	--fill-muted: var(--sidebar-fill-muted);
+	--fill-hover: var(--sidebar-fill-hover);
+	--fill-selected: var(--sidebar-fill-selected);
+}
+
+/* A squircle fills more of its corner than a circle, so it needs a larger radius to look as round */
+@supports (corner-shape: squircle) {
+	:root,
+	.light {
+		--corner-scale: 1.6;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--dur-fast: 0ms;
+		--dur-base: 0ms;
+		--dur-slow: 0ms;
+		--slide: 0px;
+		--press-scale: 1;
+		--pop-scale: 1;
+		--t-pulse: 0ms;
+	}
+}
+
+@theme {
+	--font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+	--radius-xs: calc(6px * var(--corner-scale));
+	--radius-sm: calc(10px * var(--corner-scale));
+	--radius-md: calc(12px * var(--corner-scale));
+	--radius-lg: calc(16px * var(--corner-scale));
+	--radius-xl: calc(20px * var(--corner-scale));
+
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+	--ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+	--ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+	--text-display-m: 28px;
+	--text-display-m--line-height: 36px;
+	--text-display-m--font-weight: 600;
+	--text-display-m--letter-spacing: -0.025em;
+	--text-display-s: 22px;
+	--text-display-s--line-height: 30px;
+	--text-display-s--font-weight: 600;
+	--text-display-s--letter-spacing: -0.025em;
+	--text-title: 18px;
+	--text-title--line-height: 26px;
+	--text-title--font-weight: 600;
+	--text-title--letter-spacing: 0em;
+	--text-heading: 15px;
+	--text-heading--line-height: 22px;
+	--text-heading--font-weight: 600;
+	--text-heading--letter-spacing: 0em;
+	--text-body: 15px;
+	--text-body--line-height: 22px;
+	--text-body--font-weight: 400;
+	--text-body--letter-spacing: 0em;
+	--text-control: 14px;
+	--text-control--line-height: 20px;
+	--text-control--font-weight: 400;
+	--text-control--letter-spacing: 0em;
+	--text-caption: 13px;
+	--text-caption--line-height: 18px;
+	--text-caption--font-weight: 400;
+	--text-caption--letter-spacing: 0em;
+	--text-micro: 12px;
+	--text-micro--line-height: 16px;
+	--text-micro--font-weight: 500;
+	--text-micro--letter-spacing: 0.01em;
+	--text-mono: 14px;
+	--text-mono--line-height: 20px;
+	--text-mono--font-weight: 400;
+	--text-mono--letter-spacing: 0em;
+}
+
+@theme inline {
+	--shadow-popover: var(--elevation-popover);
+	--shadow-overlay: var(--elevation-overlay);
+	--shadow-thumb: var(--elevation-thumb);
+	--shadow-selected: var(--elevation-selected);
+
+	--color-primary: var(--primary);
+	--color-primary-fg: var(--primary-fg);
+	--color-ring: var(--ring);
+	--color-ring-halo: var(--ring-halo);
+	--color-scrim: var(--scrim);
+	--color-canvas: var(--canvas);
+	--color-surface: var(--surface);
+	--color-surface-raised: var(--surface-raised);
+	--color-surface-sunken: var(--surface-sunken);
+	--color-fill-muted: var(--fill-muted);
+	--color-fill-hover: var(--fill-hover);
+	--color-fill-row-hover: var(--fill-row-hover);
+	--color-fill-selected: var(--fill-selected);
+	--color-fill-skeleton: var(--fill-skeleton);
+	--color-border: var(--border);
+	--color-border-strong: var(--border-strong);
+	--color-border-selected: var(--border-selected);
+	--color-fg: var(--fg);
+	--color-fg-muted: var(--fg-muted);
+	--color-fg-subtle: var(--fg-subtle);
+	--color-inverse: var(--inverse);
+	--color-inverse-fg: var(--inverse-fg);
+	--color-inverse-muted: var(--inverse-muted);
+	--color-inverse-hover: var(--inverse-hover);
+	--color-inverse-border: var(--inverse-border);
+	--color-success-solid: var(--success-solid);
+	--color-warning-solid: var(--warning-solid);
+	--color-danger-solid: var(--danger-solid);
+	--color-danger-fg: var(--danger-fg);
+	--color-danger-soft: var(--danger-soft);
+	--color-danger-fill: var(--danger-fill);
+	--color-danger-fill-hover: var(--danger-fill-hover);
+	--color-danger-fill-fg: var(--danger-fill-fg);
+	--color-sidebar: var(--sidebar);
+	--color-primary-hover: var(--primary-hover);
+	--color-primary-control: var(--primary-control);
+	--color-primary-control-fg: var(--primary-control-fg);
+}
