@@ -4,7 +4,6 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import ReceiptPreview from '#lib/receipts/receipt-preview.svelte';
 	import { formatDay, formatMoney } from '#lib/utils/format.ts';
 	import { showError } from '#lib/utils/notifications.ts';
@@ -31,12 +30,12 @@
 	);
 
 	const details = $derived([
-		{ label: m.date(), value: formatDay(expense.date) },
-		{ label: m.expense_type(), value: expense.type.name },
-		{ label: m.customer(), value: expense.customer.name },
-		{ label: m.person(), value: expense.user.name },
-		{ label: m.paid_with_the_company_card(), value: expense.companyCard ? m.yes() : m.no() },
-		{ label: m.description(), value: expense.description || '–' }
+		{ label: 'Date', value: formatDay(expense.date) },
+		{ label: 'Expense type', value: expense.type.name },
+		{ label: 'Customer', value: expense.customer.name },
+		{ label: 'Person', value: expense.user.name },
+		{ label: 'Paid with the company card', value: expense.companyCard ? 'Yes' : 'No' },
+		{ label: 'Description', value: expense.description || '–' }
 	]);
 
 	let confirming = $state(false);
@@ -49,7 +48,7 @@
 			await call(api.DELETE('/api/expenses/{id}', { params: { path: { id: expense.id } } }));
 			ondeleted();
 		} catch (error) {
-			showError(m.failed_to_delete_the_expense(), error);
+			showError('Failed to delete the expense', error);
 		} finally {
 			deleting = false;
 		}
@@ -75,8 +74,8 @@
 			{/each}
 			{#if !file}
 				<div class="flex flex-col gap-0.5">
-					<dt class="text-caption text-fg-muted">{m.receipt()}</dt>
-					<dd class="text-body">{m.no_receipt()}</dd>
+					<dt class="text-caption text-fg-muted">Receipt</dt>
+					<dd class="text-body">No receipt</dd>
 				</div>
 			{/if}
 		</dl>
@@ -91,7 +90,7 @@
 			{:then file}
 				<ReceiptPreview {file} />
 			{:catch}
-				<p class="text-control text-fg-muted p-6">{m.failed_to_load_the_receipt()}</p>
+				<p class="text-control text-fg-muted p-6">Failed to load the receipt</p>
 			{/await}
 		</div>
 	{/if}
@@ -104,21 +103,23 @@
 			isLoading={deleting}
 			onclick={() => (confirming = true)}
 		>
-			{m.delete()}
+			Delete
 		</Button>
-		<Button onclick={onedit}>{m.edit()}</Button>
+		<Button onclick={onedit}>Edit</Button>
 	</Sheet.Footer>
 {/if}
 
 <AlertDialog.Root bind:open={confirming}>
 	<AlertDialog.Content>
 		<AlertDialog.Header>
-			<AlertDialog.Title>{m.delete_this_expense()}</AlertDialog.Title>
-			<AlertDialog.Description>{m.its_receipt_is_deleted_too()}</AlertDialog.Description>
+			<AlertDialog.Title>Delete this expense?</AlertDialog.Title>
+			<AlertDialog.Description>
+				Its receipt is deleted too. You can’t undo this.
+			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel>{m.cancel()}</AlertDialog.Cancel>
-			<AlertDialog.Action variant="destructive" onclick={remove}>{m.delete()}</AlertDialog.Action>
+			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
+			<AlertDialog.Action variant="destructive" onclick={remove}>Delete</AlertDialog.Action>
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>

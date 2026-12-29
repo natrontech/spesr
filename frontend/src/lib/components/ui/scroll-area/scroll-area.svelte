@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { ScrollArea as ScrollAreaPrimitive } from 'bits-ui';
-	import { cn, documentDir, type WithoutChild } from '#lib/utils.ts';
+	import { cn, type WithoutChild } from '#lib/utils.ts';
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		dir = documentDir(),
 		children,
 		...restProps
 	}: WithoutChild<ScrollAreaPrimitive.RootProps> = $props();
@@ -15,7 +14,6 @@
 	bind:ref
 	data-slot="scroll-area"
 	class={cn('relative', className)}
-	{dir}
 	{...restProps}
 >
 	<!-- A positioned viewport keeps absolutely positioned descendants such as sr-only labels scrolling with the content instead of overflowing the root -->

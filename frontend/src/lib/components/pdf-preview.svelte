@@ -4,7 +4,6 @@
 	import PageViewer from '#lib/components/page-viewer.svelte';
 	import { pageWidth, type Zoom } from '#lib/components/zoom-control.svelte';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import FileWarningIcon from '@lucide/svelte/icons/file-warning';
 	import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -122,8 +121,8 @@
 			<EmptyState
 				class="border-none bg-transparent"
 				icon={FileWarningIcon}
-				title={m.preview_unavailable()}
-				description={m.the_pdf_could_not_be_rendered()}
+				title="Preview unavailable"
+				description="This PDF can’t be shown here."
 			/>
 		</div>
 	{/if}

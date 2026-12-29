@@ -4,7 +4,6 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import * as Field from '#lib/components/ui/field/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import { showError } from '#lib/utils/notifications.ts';
 
 	interface Props {
@@ -28,7 +27,7 @@
 			await onsave(draft.trim());
 			open = false;
 		} catch (error) {
-			showError(m.failed_to_save(), error);
+			showError('Failed to save', error);
 		} finally {
 			saving = false;
 		}
@@ -48,13 +47,13 @@
 			}}
 		>
 			<Field.Field>
-				<Field.Label for="name">{m.name()}</Field.Label>
+				<Field.Label for="name">Name</Field.Label>
 				<Input id="name" maxlength={200} pattern=".*\S.*" required bind:value={draft} />
 			</Field.Field>
 			{@render children?.()}
 			<Dialog.Footer>
-				<Dialog.Close class={buttonVariants({ variant: 'ghost' })}>{m.cancel()}</Dialog.Close>
-				<Button type="submit" isLoading={saving}>{m.save()}</Button>
+				<Dialog.Close class={buttonVariants({ variant: 'ghost' })}>Cancel</Dialog.Close>
+				<Button type="submit" isLoading={saving}>Save</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

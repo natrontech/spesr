@@ -7,13 +7,12 @@
 	import * as Field from '#lib/components/ui/field/index.ts';
 	import * as Select from '#lib/components/ui/select/index.ts';
 	import DataTable from '#lib/components/ui/table/data-table.svelte';
-	import { m } from '#lib/paraglide/messages.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const units = { CHF: m.money(), km: m.kilometres() };
+	const units = { CHF: 'Money', km: 'Kilometres' };
 
 	// null adds a type
 	let editing = $state.raw<ExpenseType | null>();
@@ -35,18 +34,18 @@
 {/snippet}
 {#snippet unitCell({ unit }: ExpenseType)}{units[unit]}{/snippet}
 
-<PageHeader title={m.expense_types()} description={m.what_people_choose_from()}>
+<PageHeader title="Expense types" description="What people choose from when they add an expense.">
 	{#snippet actions()}
 		<Button shortcut="N" onclick={() => (editing = null)}>
-			<PlusIcon />{m.add_expense_type()}
+			<PlusIcon />Add expense type
 		</Button>
 	{/snippet}
 </PageHeader>
 
 <DataTable
 	columns={[
-		{ label: m.name(), value: ({ name }) => name, cell: nameCell },
-		{ label: m.counted_in(), value: ({ unit }) => units[unit], cell: unitCell }
+		{ label: 'Name', value: ({ name }) => name, cell: nameCell },
+		{ label: 'Counted in', value: ({ unit }) => units[unit], cell: unitCell }
 	]}
 	rows={data.types}
 	onRowClick={(type) => (editing = type)}
@@ -54,12 +53,12 @@
 
 <NameDialog
 	bind:open={() => editing !== undefined, (open) => !open && (editing = undefined)}
-	title={editing ? m.edit_expense_type() : m.add_expense_type()}
+	title={editing ? 'Edit expense type' : 'Add expense type'}
 	name={editing?.name}
 	onsave={save}
 >
 	<Field.Field>
-		<Field.Label for="unit">{m.counted_in()}</Field.Label>
+		<Field.Label for="unit">Counted in</Field.Label>
 		<Select.Root type="single" bind:value={unit}>
 			<Select.Trigger id="unit" class="w-full">{units[unit]}</Select.Trigger>
 			<Select.Content>
@@ -68,6 +67,8 @@
 				{/each}
 			</Select.Content>
 		</Select.Root>
-		<Field.Description>{m.the_unit_is_fixed_once_used()}</Field.Description>
+		<Field.Description>
+			The unit can’t change anymore once an expense uses this type.
+		</Field.Description>
 	</Field.Field>
 </NameDialog>

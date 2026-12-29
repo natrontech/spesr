@@ -6,7 +6,6 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as InputGroup from '#lib/components/ui/input-group/index.ts';
 	import DataTable from '#lib/components/ui/table/data-table.svelte';
-	import { m } from '#lib/paraglide/messages.js';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import type { PageProps } from './$types';
@@ -36,9 +35,12 @@
 	<button type="button" class="text-fg rounded-xs font-medium">{name}</button>
 {/snippet}
 
-<PageHeader title={m.customers()} description={m.the_customers_expenses_are_for()}>
+<PageHeader
+	title="Customers"
+	description="The customers your expenses are for. Everybody can add and rename them."
+>
 	{#snippet actions()}
-		<Button shortcut="N" onclick={() => (editing = null)}><PlusIcon />{m.add_customer()}</Button>
+		<Button shortcut="N" onclick={() => (editing = null)}><PlusIcon />Add customer</Button>
 	{/snippet}
 </PageHeader>
 
@@ -46,14 +48,14 @@
 	<InputGroup.Root class="w-full sm:w-75">
 		<InputGroup.Input
 			type="search"
-			placeholder={m.search_customers()}
-			aria-label={m.search_customers()}
+			placeholder="Search customers"
+			aria-label="Search customers"
 			bind:value={search}
 		/>
 		<InputGroup.Addon><SearchIcon /></InputGroup.Addon>
 	</InputGroup.Root>
 	<DataTable
-		columns={[{ label: m.name(), value: ({ name }) => name, cell: nameCell }]}
+		columns={[{ label: 'Name', value: ({ name }) => name, cell: nameCell }]}
 		rows={customers}
 		onRowClick={(customer) => (editing = customer)}
 	/>
@@ -61,7 +63,7 @@
 
 <NameDialog
 	bind:open={() => editing !== undefined, (open) => !open && (editing = undefined)}
-	title={editing ? m.rename_customer() : m.add_customer()}
+	title={editing ? 'Rename customer' : 'Add customer'}
 	name={editing?.name}
 	onsave={save}
 />

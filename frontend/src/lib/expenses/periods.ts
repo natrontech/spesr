@@ -1,4 +1,3 @@
-import { m } from '#lib/paraglide/messages.js';
 import { formatMonth } from '#lib/utils/format.ts';
 import { getLocalTimeZone, parseDate, startOfMonth, today } from '@internationalized/date';
 
@@ -9,8 +8,8 @@ const thisMonth = startOfMonth(today(getLocalTimeZone()));
 
 // The last twelve months, everything, and single months as yyyy-mm
 export const periods = [
-	{ value: recent, label: m.last_12_months() },
-	{ value: all, label: m.all_time() },
+	{ value: recent, label: 'Last 12 months' },
+	{ value: all, label: 'All time' },
 	...Array.from({ length: 24 }, (_, months) => {
 		const month = thisMonth.subtract({ months }).toString();
 		return { value: month.slice(0, 7), label: formatMonth(month) };

@@ -1,7 +1,3 @@
-<script lang="ts" module>
-	import { m } from '#lib/paraglide/messages.js';
-</script>
-
 <script lang="ts">
 	import { Dialog as SheetPrimitive } from 'bits-ui';
 	import XIcon from '@lucide/svelte/icons/x';
@@ -39,7 +35,7 @@
 			{#snippet child({ props })}
 				<Button variant="outline" class="absolute top-4 end-4" size="icon-xs" {...props}>
 					<XIcon />
-					<span class="sr-only">{m.close()}</span>
+					<span class="sr-only">Close</span>
 				</Button>
 			{/snippet}
 		</SheetPrimitive.Close>

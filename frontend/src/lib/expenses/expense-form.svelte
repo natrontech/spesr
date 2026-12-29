@@ -18,7 +18,6 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import { prepareReceipt } from '#lib/receipts/prepare.ts';
 	import ReceiptPicker from '#lib/receipts/receipt-picker.svelte';
 	import ReceiptPreview from '#lib/receipts/receipt-preview.svelte';
@@ -82,7 +81,7 @@
 		if (!id) return;
 		const file = await call(
 			api.GET('/api/receipts/{id}/file', { params: { path: { id } }, parseAs: 'blob' })
-		).catch((error) => showError(m.failed_to_load_the_receipt(), error));
+		).catch((error) => showError('Failed to load the receipt', error));
 		if (file && receipt?.id === id) receipt = { id, file: file as Blob };
 	});
 
@@ -91,7 +90,10 @@
 		try {
 			file = await prepareReceipt(picked);
 		} catch {
-			showError(m.this_file_cant_be_a_receipt(), new Error(m.use_a_photo_or_a_pdf()));
+			showError(
+				'This file can’t be opened',
+				new Error('Use a photo, such as a JPEG or PNG, or a PDF.')
+			);
 			return;
 		}
 
@@ -115,7 +117,7 @@
 			id = created.id;
 		} catch (error) {
 			if (receipt === current) receipt = undefined;
-			showError(m.failed_to_upload_the_receipt(), error);
+			showError('Failed to upload the receipt', error);
 			return;
 		}
 		// The person may have picked another receipt in the meantime
@@ -203,11 +205,11 @@
 	const amountChf = $derived(parseAmount(amountChfText));
 
 	const errors = $derived({
-		date: !draft.date && m.pick_a_date(),
-		typeId: !draft.typeId && m.choose_an_expense_type(),
-		customerId: !draft.customerId && m.choose_a_customer(),
-		amount: !amount && m.enter_an_amount_like_12_50(),
-		amountChf: foreign && !amountChf && m.enter_an_amount_like_12_50()
+		date: !draft.date && 'Pick a date',
+		typeId: !draft.typeId && 'Choose an expense type',
+		customerId: !draft.customerId && 'Choose a customer',
+		amount: !amount && 'Enter an amount like 12.50',
+		amountChf: foreign && !amountChf && 'Enter an amount like 12.50'
 	});
 
 	let addedCustomers = $state<Customer[]>([]);
@@ -221,7 +223,7 @@
 			addedCustomers.push(customer);
 			edit('customerId', customer.id);
 		} catch (error) {
-			showError(m.failed_to_add_the_customer(), error);
+			showError('Failed to add the customer', error);
 		}
 	}
 
@@ -249,7 +251,7 @@
 			);
 			onsaved();
 		} catch (error) {
-			showError(m.failed_to_save_the_expense(), error);
+			showError('Failed to save the expense', error);
 		} finally {
 			saving = false;
 		}
@@ -263,21 +265,23 @@
 	{:else if fromReceipt.has(name)}
 		<Field.Description class="flex items-center gap-1.5">
 			<SparklesIcon class="size-3" />
-			{m.from_the_receipt_please_check()}
+			From the receipt, please check
 		</Field.Description>
 	{/if}
 {/snippet}
 
 {#if !started}
 	<Sheet.Header>
-		<Sheet.Title>{m.add_expense()}</Sheet.Title>
+		<Sheet.Title>Add expense</Sheet.Title>
 		<Sheet.Description>
-			{readsReceipts ? m.start_with_the_receipt_reads() : m.start_with_the_receipt()}
+			{readsReceipts
+				? 'Start with the receipt, and Spesr fills in what it says.'
+				: 'Start with the receipt, if you have one.'}
 		</Sheet.Description>
 	</Sheet.Header>
 	<div class="flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-6">
 		<ReceiptPicker onpick={attach} class="min-h-0 flex-1 flex-col" />
-		<Button variant="ghost" onclick={continueWithout}>{m.continue_without_receipt()}</Button>
+		<Button variant="ghost" onclick={continueWithout}>Continue without receipt</Button>
 	</div>
 {:else}
 	<!-- The receipt picker is gone by now, and focusing the first field instead would open the keyboard of a phone -->
@@ -291,16 +295,16 @@
 		}}
 	>
 		<Sheet.Header>
-			<Sheet.Title>{initial ? m.edit_expense() : m.add_expense()}</Sheet.Title>
+			<Sheet.Title>{initial ? 'Edit expense' : 'Add expense'}</Sheet.Title>
 			<Sheet.Description aria-live="polite">
 				{#if reading}
-					<span class="animate-shimmer">{m.reading_the_receipt()}</span>
+					<span class="animate-shimmer">Reading the receipt…</span>
 				{:else if unreadable}
-					{m.the_receipt_couldnt_be_read()}
+					The receipt couldn’t be read, so please fill in the form yourself.
 				{:else if fromReceipt.size}
-					{m.the_receipt_is_read()}
+					Check what the receipt says and add the customer.
 				{:else}
-					{m.fill_in_the_expense()}
+					Fill in what you paid and who it was for.
 				{/if}
 			</Sheet.Description>
 		</Sheet.Header>
@@ -311,7 +315,7 @@
 						<div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-4">
 							<Field.Field>
 								<Field.Label for="amount">
-									{distance ? m.distance_in_kilometres() : m.amount()}
+									{distance ? 'Distance in km' : 'Amount'}
 								</Field.Label>
 								<Input
 									id="amount"
@@ -324,7 +328,7 @@
 							</Field.Field>
 							{#if !distance}
 								<Field.Field>
-									<Field.Label for="currency">{m.currency()}</Field.Label>
+									<Field.Label for="currency">Currency</Field.Label>
 									<SearchableSelect
 										id="currency"
 										items={currencies}
@@ -341,7 +345,7 @@
 
 						{#if foreign}
 							<Field.Field>
-								<Field.Label for="amount-chf">{m.amount_in_chf()}</Field.Label>
+								<Field.Label for="amount-chf">Amount in CHF</Field.Label>
 								<Input
 									id="amount-chf"
 									inputmode="decimal"
@@ -352,11 +356,8 @@
 								/>
 								{#if rates && rate}
 									<Field.Description>
-										{m.exchange_rate({
-											foreign: formatMoney(rate.units * 100, rate.currency),
-											chf: rate.chf.toFixed(4),
-											date: formatDay(rates.date)
-										})}
+										{formatMoney(rate.units * 100, rate.currency)} = CHF {rate.chf.toFixed(4)}, rate
+										of {formatDay(rates.date)}
 									</Field.Description>
 									{#if convertedChf && convertedChf !== amountChf}
 										<Button
@@ -365,39 +366,41 @@
 											class="w-fit!"
 											onclick={() => edited.delete('amountChf')}
 										>
-											{m.use_amount({ amount: formatMoney(convertedChf, 'CHF') })}
+											Use {formatMoney(convertedChf, 'CHF')}
 										</Button>
 									{/if}
 								{:else if rates || ratesFailed}
-									<Field.Description>{m.no_exchange_rate()}</Field.Description>
+									<Field.Description>
+										There is no exchange rate for this day, so enter the CHF amount yourself.
+									</Field.Description>
 								{/if}
 								{@render note('amountChf')}
 							</Field.Field>
 						{/if}
 
 						<Field.Field>
-							<Field.Label for="date">{m.date()}</Field.Label>
+							<Field.Label for="date">Date</Field.Label>
 							<DatePicker id="date" bind:value={() => draft.date, (value) => edit('date', value)} />
 							{@render note('date')}
 						</Field.Field>
 
 						<Field.Field>
-							<Field.Label for="type">{m.expense_type()}</Field.Label>
+							<Field.Label for="type">Expense type</Field.Label>
 							<SearchableSelect
 								id="type"
 								items={types.map(({ id, name }) => ({ value: id, label: name }))}
-								placeholder={m.choose_an_expense_type()}
+								placeholder="Choose an expense type"
 								bind:value={() => draft.typeId, (value) => edit('typeId', value)}
 							/>
 							{@render note('typeId')}
 						</Field.Field>
 
 						<Field.Field>
-							<Field.Label for="customer">{m.customer()}</Field.Label>
+							<Field.Label for="customer">Customer</Field.Label>
 							<SearchableSelect
 								id="customer"
 								items={customerItems}
-								placeholder={m.choose_a_customer()}
+								placeholder="Choose a customer"
 								oncreate={addCustomer}
 								bind:value={() => draft.customerId, (value) => edit('customerId', value)}
 							/>
@@ -405,7 +408,7 @@
 						</Field.Field>
 
 						<Field.Field>
-							<Field.Label for="description">{m.description()}</Field.Label>
+							<Field.Label for="description">Description</Field.Label>
 							<Textarea
 								id="description"
 								rows={2}
@@ -417,12 +420,12 @@
 
 						<Field.Field orientation="horizontal">
 							<Switch id="company-card" bind:checked={draft.companyCard} />
-							<Field.Label for="company-card">{m.paid_with_the_company_card()}</Field.Label>
+							<Field.Label for="company-card">Paid with the company card</Field.Label>
 						</Field.Field>
 
 						{#if !receipt}
 							<Field.Field>
-								<Field.Title>{m.receipt()}</Field.Title>
+								<Field.Title>Receipt</Field.Title>
 								<ReceiptPicker onpick={attach} class="py-6" />
 							</Field.Field>
 						{/if}
@@ -442,12 +445,10 @@
 		</div>
 		<Sheet.Footer>
 			{#if receipt}
-				<Button variant="ghost" class="me-auto" onclick={removeReceipt}>
-					{m.remove_receipt()}
-				</Button>
+				<Button variant="ghost" class="me-auto" onclick={removeReceipt}>Remove receipt</Button>
 			{/if}
-			<Sheet.Close class={buttonVariants({ variant: 'ghost' })}>{m.cancel()}</Sheet.Close>
-			<Button type="submit" isLoading={saving || uploading}>{m.save()}</Button>
+			<Sheet.Close class={buttonVariants({ variant: 'ghost' })}>Cancel</Sheet.Close>
+			<Button type="submit" isLoading={saving || uploading}>Save</Button>
 		</Sheet.Footer>
 	</form>
 {/if}

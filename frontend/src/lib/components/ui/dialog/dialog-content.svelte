@@ -5,7 +5,6 @@
 	import * as Dialog from './index.js';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { m } from '#lib/paraglide/messages.js';
 	import XIcon from '@lucide/svelte/icons/x';
 
 	let {
@@ -36,7 +35,7 @@
 			{#snippet child({ props })}
 				<Button variant="ghost" class="absolute end-3.5 top-3.5 size-7" size="icon-sm" {...props}>
 					<XIcon />
-					<span class="sr-only">{m.close()}</span>
+					<span class="sr-only">Close</span>
 				</Button>
 			{/snippet}
 		</DialogPrimitive.Close>

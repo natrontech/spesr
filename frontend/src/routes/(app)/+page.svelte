@@ -17,7 +17,6 @@
 	import ExportDialog from '#lib/expenses/export-dialog.svelte';
 	import { amountLabel } from '#lib/expenses/labels.ts';
 	import { periods } from '#lib/expenses/periods.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import { formatDay, formatMoney } from '#lib/utils/format.ts';
 	import { showError } from '#lib/utils/notifications.ts';
 	import CreditCardIcon from '@lucide/svelte/icons/credit-card';
@@ -49,15 +48,15 @@
 	);
 
 	const columns = $derived<Column<Expense>[]>([
-		{ label: m.date(), value: ({ date }) => date, cell: dateCell },
+		{ label: 'Date', value: ({ date }) => date, cell: dateCell },
 		...(data.user.finance
-			? [{ label: m.person(), value: ({ user }: Expense) => user.name, cell: personCell }]
+			? [{ label: 'Person', value: ({ user }: Expense) => user.name, cell: personCell }]
 			: []),
-		{ label: m.customer(), value: ({ customer }) => customer.name, cell: customerCell },
-		{ label: m.expense_type(), value: ({ type }) => type.name, cell: typeCell },
-		{ label: m.description(), value: ({ description }) => description, cell: descriptionCell },
+		{ label: 'Customer', value: ({ customer }) => customer.name, cell: customerCell },
+		{ label: 'Expense type', value: ({ type }) => type.name, cell: typeCell },
+		{ label: 'Description', value: ({ description }) => description, cell: descriptionCell },
 		{
-			label: m.amount(),
+			label: 'Amount',
 			value: ({ amount, amountChf }) => amountChf ?? amount,
 			cell: amountCell,
 			class: 'text-end',
@@ -79,7 +78,7 @@
 			await accessToken(30 * 60, '/?add');
 			opened = { editing: true };
 		} catch (error) {
-			showError(m.failed_to_sign_in(), error);
+			showError('Failed to sign in', error);
 		}
 	}
 
@@ -108,10 +107,10 @@
 {/snippet}
 {#snippet marks({ companyCard, receipt }: Expense)}
 	{#if companyCard}
-		<CreditCardIcon class="text-fg-muted size-3.5" aria-label={m.paid_with_the_company_card()} />
+		<CreditCardIcon class="text-fg-muted size-3.5" aria-label="Paid with the company card" />
 	{/if}
 	{#if receipt}
-		<PaperclipIcon class="text-fg-muted size-3.5" aria-label={m.has_a_receipt()} />
+		<PaperclipIcon class="text-fg-muted size-3.5" aria-label="Has a receipt" />
 	{/if}
 {/snippet}
 {#snippet amountCell(expense: Expense)}
@@ -127,12 +126,14 @@
 {/snippet}
 
 <PageHeader
-	title={m.expenses()}
-	description={data.user.finance ? m.everybodys_expenses() : m.your_expenses()}
+	title="Expenses"
+	description={data.user.finance
+		? 'Everybody’s expenses. You can change only your own.'
+		: 'Your expenses and their receipts.'}
 >
 	{#snippet actions()}
-		<Button variant="outline" onclick={() => (exporting = true)}>{m.export()}</Button>
-		<Button shortcut="N" onclick={add}><PlusIcon />{m.add_expense()}</Button>
+		<Button variant="outline" onclick={() => (exporting = true)}>Export</Button>
+		<Button shortcut="N" onclick={add}><PlusIcon />Add expense</Button>
 	{/snippet}
 </PageHeader>
 
@@ -141,8 +142,8 @@
 		<InputGroup.Root class="w-full sm:w-75">
 			<InputGroup.Input
 				type="search"
-				placeholder={m.search_expenses()}
-				aria-label={m.search_expenses()}
+				placeholder="Search expenses"
+				aria-label="Search expenses"
 				bind:value={search}
 			/>
 			<InputGroup.Addon><SearchIcon /></InputGroup.Addon>
@@ -152,7 +153,7 @@
 			value={data.period}
 			onValueChange={(period) => filter('period', period)}
 		>
-			<Select.Trigger variant="ghost" aria-label={m.period()}>
+			<Select.Trigger variant="ghost" aria-label="Period">
 				{periods.find(({ value }) => value === data.period)?.label}
 			</Select.Trigger>
 			<Select.Content align="start">
@@ -167,11 +168,11 @@
 				value={data.personId}
 				onValueChange={(person) => filter('person', person)}
 			>
-				<Select.Trigger variant="ghost" aria-label={m.person()}>
-					{data.people.find(({ id }) => id === data.personId)?.name ?? m.everyone()}
+				<Select.Trigger variant="ghost" aria-label="Person">
+					{data.people.find(({ id }) => id === data.personId)?.name ?? 'Everyone'}
 				</Select.Trigger>
 				<Select.Content align="start">
-					<Select.Item value="" label={m.everyone()} />
+					<Select.Item value="" label="Everyone" />
 					{#each data.people as { id, name } (id)}
 						<Select.Item value={id} label={name} />
 					{/each}
@@ -184,8 +185,8 @@
 	{#if !data.expenses.length}
 		<EmptyState
 			icon={ReceiptTextIcon}
-			title={m.no_expenses_here()}
-			description={m.add_one_or_pick_another_period()}
+			title="No expenses here"
+			description="Add an expense or choose another period."
 		/>
 	{:else}
 		<div class="max-sm:hidden">
@@ -220,7 +221,7 @@
 					</button>
 				</li>
 			{:else}
-				<li class="text-control text-fg-muted px-4 py-3">{m.no_matches()}</li>
+				<li class="text-control text-fg-muted px-4 py-3">No matches.</li>
 			{/each}
 		</ul>
 	{/if}

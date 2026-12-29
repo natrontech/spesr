@@ -3,7 +3,6 @@
 	import type { CurrentUser } from '#lib/api/index.ts';
 	import Logo from '#lib/components/logo.svelte';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.ts';
 	import PanelLeftCloseIcon from '@lucide/svelte/icons/panel-left-close';
 	import PanelLeftOpenIcon from '@lucide/svelte/icons/panel-left-open';
@@ -69,7 +68,7 @@
 	</div>
 
 	<nav
-		aria-label={m.main()}
+		aria-label="Main"
 		class="scroll-fade-y no-scrollbar -mx-3 mt-3 flex min-h-0 w-[calc(100%+1.5rem)] flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pb-4"
 	>
 		<NavList items={nav} {rail} fade={sidebarFade} fixedWidth />
@@ -101,7 +100,7 @@
 							{...props}
 							type="button"
 							class="text-fg-muted hover:bg-fill-hover hover:text-fg focus-visible:outline-ring flex size-9 shrink-0 items-center justify-center rounded-sm outline-offset-[-2px] focus-visible:outline-2"
-							aria-label={collapsed ? m.expand_sidebar() : m.collapse_sidebar()}
+							aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
 							onclick={toggle}
 						>
 							{#if collapsed}
@@ -113,7 +112,7 @@
 					{/snippet}
 				</Tooltip.Trigger>
 				<Tooltip.Content side="right">
-					{collapsed ? m.expand_sidebar() : m.collapse_sidebar()}
+					{collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
 				</Tooltip.Content>
 			</Tooltip.Root>
 		</div>

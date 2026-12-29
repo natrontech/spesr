@@ -10,7 +10,7 @@ export default defineConfig({
 	fullyParallel: true,
 	timeout: 20_000,
 	reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-	use: { baseURL: appUrl, actionTimeout: 5000, locale: 'en-GB', trace: 'retain-on-failure' },
+	use: { baseURL: appUrl, actionTimeout: 5000, trace: 'retain-on-failure' },
 	webServer: {
 		command: 'DATA_DIR="$(mktemp -d)" ../dev/backend.sh',
 		env: { PORT: new URL(appUrl).port, MOCK_PORT: new URL(mockUrl).port },

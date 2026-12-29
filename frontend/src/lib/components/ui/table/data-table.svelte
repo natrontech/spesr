@@ -13,7 +13,6 @@
 
 <script lang="ts" generics="T extends { id: string }">
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.ts';
 	import { locale } from '#lib/utils/format.ts';
 	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
@@ -108,11 +107,11 @@
 </Table.Root>
 {#if rows.length > shown}
 	<Button variant="ghost" class="mx-auto mt-2 flex" onclick={() => (shown += 100)}>
-		{m.show_more()}
+		Show more
 	</Button>
 {/if}
 {#if !rows.length}
 	<p class="text-control text-fg-muted flex min-h-(--row-2line) items-center border-b px-4">
-		{m.no_matches()}
+		No matches.
 	</p>
 {/if}

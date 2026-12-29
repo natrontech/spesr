@@ -5,7 +5,6 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import * as Field from '#lib/components/ui/field/index.ts';
 	import { SearchableSelect } from '#lib/components/ui/searchable-select/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import { download } from '#lib/utils/download.ts';
 	import { showError } from '#lib/utils/notifications.ts';
 	import { getLocalTimeZone, startOfMonth, startOfYear, today } from '@internationalized/date';
@@ -22,10 +21,10 @@
 	const thisMonth = startOfMonth(today(getLocalTimeZone()));
 	const lastMonth = thisMonth.subtract({ months: 1 });
 	const periods = [
-		{ label: m.last_month(), from: lastMonth, to: thisMonth.subtract({ days: 1 }) },
-		{ label: m.this_month(), from: thisMonth, to: thisMonth.add({ months: 1, days: -1 }) },
+		{ label: 'Last month', from: lastMonth, to: thisMonth.subtract({ days: 1 }) },
+		{ label: 'This month', from: thisMonth, to: thisMonth.add({ months: 1, days: -1 }) },
 		{
-			label: m.this_year(),
+			label: 'This year',
 			from: startOfYear(thisMonth),
 			to: startOfYear(thisMonth).add({ years: 1, days: -1 })
 		}
@@ -48,7 +47,7 @@
 			download(zip!, `processed_expenses_${from.slice(0, 7)}.zip`);
 			open = false;
 		} catch (error) {
-			showError(m.failed_to_export(), error);
+			showError('Failed to export the expenses', error);
 		} finally {
 			exporting = false;
 		}
@@ -58,8 +57,10 @@
 <Dialog.Root bind:open>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title>{m.export_expenses()}</Dialog.Title>
-			<Dialog.Description>{m.a_zip_with_an_excel_file()}</Dialog.Description>
+			<Dialog.Title>Export expenses</Dialog.Title>
+			<Dialog.Description>
+				A ZIP file with an Excel list and a PDF of every receipt.
+			</Dialog.Description>
 		</Dialog.Header>
 		<form
 			class="flex flex-col gap-4"
@@ -81,21 +82,21 @@
 			</div>
 			<div class="grid gap-4 sm:grid-cols-2">
 				<Field.Field>
-					<Field.Label for="export-from">{m.from()}</Field.Label>
+					<Field.Label for="export-from">From</Field.Label>
 					<DatePicker id="export-from" bind:value={from} />
 				</Field.Field>
 				<Field.Field>
-					<Field.Label for="export-to">{m.to()}</Field.Label>
+					<Field.Label for="export-to">To</Field.Label>
 					<DatePicker id="export-to" bind:value={to} />
 				</Field.Field>
 			</div>
 			{#if people.length}
 				<Field.Field>
-					<Field.Label for="export-person">{m.person()}</Field.Label>
+					<Field.Label for="export-person">Person</Field.Label>
 					<SearchableSelect
 						id="export-person"
 						items={[
-							{ value: '', label: m.everyone() },
+							{ value: '', label: 'Everyone' },
 							...people.map(({ id, name }) => ({ value: id, label: name }))
 						]}
 						bind:value={userId}
@@ -103,8 +104,8 @@
 				</Field.Field>
 			{/if}
 			<Dialog.Footer>
-				<Dialog.Close class={buttonVariants({ variant: 'ghost' })}>{m.cancel()}</Dialog.Close>
-				<Button type="submit" isLoading={exporting}>{m.export()}</Button>
+				<Dialog.Close class={buttonVariants({ variant: 'ghost' })}>Cancel</Dialog.Close>
+				<Button type="submit" isLoading={exporting}>Export</Button>
 			</Dialog.Footer>
 		</form>
 	</Dialog.Content>

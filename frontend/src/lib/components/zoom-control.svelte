@@ -1,6 +1,4 @@
 <script lang="ts" module>
-	import { m } from '#lib/paraglide/messages.js';
-
 	export type Zoom = number | 'fit';
 
 	const zoomLevels = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
@@ -34,11 +32,11 @@
 	let level = $derived(zoom === 'fit' ? fitWidth / Math.min(a4Width, fitWidth) : zoom);
 </script>
 
-<ButtonGroup.Root aria-label={m.zoom()} class={cn('rounded-sm', className)}>
+<ButtonGroup.Root aria-label="Zoom" class={cn('rounded-sm', className)}>
 	<Button
 		variant="outline"
 		size="icon-sm"
-		aria-label={m.zoom_out()}
+		aria-label="Zoom out"
 		disabled={level <= zoomLevels[0]}
 		onclick={() => (zoom = zoomLevels.findLast((value) => value < level - 0.001) ?? zoom)}
 	>
@@ -48,7 +46,7 @@
 		<DropdownMenu.Trigger>
 			{#snippet child({ props })}
 				<Button {...props} variant="outline" size="sm" class="w-16 tabular-nums">
-					{zoom === 'fit' ? m.fit() : `${Math.round(zoom * 100)}%`}
+					{zoom === 'fit' ? 'Fit' : `${Math.round(zoom * 100)}%`}
 				</Button>
 			{/snippet}
 		</DropdownMenu.Trigger>
@@ -56,7 +54,7 @@
 			<DropdownMenu.RadioGroup
 				bind:value={() => String(zoom), (value) => (zoom = value === 'fit' ? 'fit' : Number(value))}
 			>
-				<DropdownMenu.RadioItem value="fit">{m.fit_width()}</DropdownMenu.RadioItem>
+				<DropdownMenu.RadioItem value="fit">Fit width</DropdownMenu.RadioItem>
 				<DropdownMenu.Separator />
 				{#each zoomLevels as value (value)}
 					<DropdownMenu.RadioItem value={String(value)}>{value * 100}%</DropdownMenu.RadioItem>
@@ -67,7 +65,7 @@
 	<Button
 		variant="outline"
 		size="icon-sm"
-		aria-label={m.zoom_in()}
+		aria-label="Zoom in"
 		disabled={level >= zoomLevels[zoomLevels.length - 1]}
 		onclick={() => (zoom = zoomLevels.find((value) => value > level + 0.001) ?? zoom)}
 	>

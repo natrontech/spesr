@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.ts';
 	import CameraIcon from '@lucide/svelte/icons/camera';
 	import FileUpIcon from '@lucide/svelte/icons/file-up';
@@ -20,7 +19,7 @@
 	<!-- Some Android browsers only open the camera for an input of its own -->
 	<label class={cn(tile, 'pointer-fine:hidden')}>
 		<CameraIcon />
-		<span class="text-control font-medium">{m.take_a_photo()}</span>
+		<span class="text-control font-medium">Take a photo</span>
 		<input
 			type="file"
 			accept="image/*"
@@ -43,9 +42,11 @@
 		}}
 	>
 		<FileUpIcon />
-		<span class="text-control font-medium pointer-coarse:hidden">{m.drop_a_receipt()}</span>
-		<span class="text-control font-medium pointer-fine:hidden">{m.choose_a_file()}</span>
-		<span class="text-caption text-fg-muted">{m.photo_or_pdf()}</span>
+		<span class="text-control font-medium pointer-coarse:hidden">
+			Drop a receipt or choose a file
+		</span>
+		<span class="text-control font-medium pointer-fine:hidden">Choose a file</span>
+		<span class="text-caption text-fg-muted">A photo or a PDF</span>
 		<input
 			type="file"
 			accept="image/*,application/pdf"

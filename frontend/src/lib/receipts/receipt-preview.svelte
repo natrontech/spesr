@@ -3,7 +3,6 @@
 	import PageViewer from '#lib/components/page-viewer.svelte';
 	import PdfPreview from '#lib/components/pdf-preview.svelte';
 	import { pageWidth, type Zoom } from '#lib/components/zoom-control.svelte';
-	import { m } from '#lib/paraglide/messages.js';
 
 	let { file }: { file: Blob } = $props();
 
@@ -22,7 +21,7 @@
 	<PageViewer bind:zoom bind:fitWidth>
 		<img
 			{src}
-			alt={m.receipt()}
+			alt="Receipt"
 			class="mx-auto block max-w-none shadow-sm"
 			style="width: {pageWidth(zoom, fitWidth)}px"
 		/>

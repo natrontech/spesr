@@ -1,6 +1,4 @@
 <script lang="ts" module>
-	import { m } from '#lib/paraglide/messages.js';
-
 	export type SearchableSelectItem = {
 		value: string;
 		label: string;
@@ -31,7 +29,7 @@
 		items,
 		value = $bindable(),
 		oncreate,
-		placeholder = m.select_an_option(),
+		placeholder = 'Select an option',
 		id,
 		class: className,
 		'aria-label': ariaLabel
@@ -87,10 +85,10 @@
 		align="start"
 	>
 		<Command.Root shouldFilter={false} class="rounded-md">
-			<Command.Input placeholder={m.search()} bind:value={search} />
+			<Command.Input placeholder="Search" bind:value={search} />
 			<Command.List>
 				{#if !creatable}
-					<Command.Empty>{m.no_results_found()}</Command.Empty>
+					<Command.Empty>No results found.</Command.Empty>
 				{/if}
 				<Command.Group>
 					{#each filteredItems as item (item.value)}
@@ -118,7 +116,7 @@
 							}}
 						>
 							<PlusIcon />
-							<span class="truncate">{m.add_name({ name: search.trim() })}</span>
+							<span class="truncate">Add “{search.trim()}”</span>
 						</Command.Item>
 					{/if}
 				</Command.Group>

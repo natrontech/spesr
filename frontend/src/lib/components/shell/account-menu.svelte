@@ -6,8 +6,6 @@
 	import * as Avatar from '#lib/components/ui/avatar/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
 	import { cn } from '#lib/utils.ts';
 	import { initials } from '#lib/utils/format.ts';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
@@ -28,19 +26,10 @@
 	let open = $state(false);
 
 	const themes = [
-		{ value: 'light', label: m.light(), icon: SunIcon },
-		{ value: 'dark', label: m.dark(), icon: MoonIcon },
-		{ value: 'system', label: m.system(), icon: MonitorIcon }
+		{ value: 'light', label: 'Light', icon: SunIcon },
+		{ value: 'dark', label: 'Dark', icon: MoonIcon },
+		{ value: 'system', label: 'System', icon: MonitorIcon }
 	];
-
-	// Each language goes by its own name, so people find theirs whatever language the page is in
-	const languages: { value: Locale; label: string }[] = [
-		{ value: 'en', label: 'English' },
-		{ value: 'de', label: 'Deutsch' }
-	];
-
-	const segment =
-		'text-fg-muted data-highlighted:text-fg data-[state=checked]:bg-surface data-[state=checked]:text-fg grid cursor-pointer place-items-center rounded-xs outline-hidden transition-colors duration-(--dur-fast) data-highlighted:bg-fg/6 data-[state=checked]:shadow-xs';
 
 	// theme.js applies the stored theme before the first paint and again when the system appearance changes
 	let theme = $state(localStorage.getItem('theme') ?? 'system');
@@ -66,7 +55,7 @@
 						<button
 							{...props}
 							type="button"
-							aria-label={variant === 'row' ? undefined : m.account_menu()}
+							aria-label={variant === 'row' ? undefined : 'Account menu'}
 							class={cn(
 								'focus-visible:outline-ring flex items-center rounded-sm outline-offset-[-2px] focus-visible:outline-2',
 								variant === 'row' &&
@@ -108,11 +97,11 @@
 		</div>
 		<DropdownMenu.Separator />
 		<div class="flex items-center justify-between gap-2 py-1 ps-2.5 pe-1">
-			<span class="text-control">{m.theme()}</span>
+			<span class="text-control">Theme</span>
 			<DropdownMenuPrimitive.RadioGroup
 				value={theme}
 				onValueChange={setTheme}
-				aria-label={m.theme()}
+				aria-label="Theme"
 				data-segmented
 				class="bg-fill-muted flex gap-0.5 rounded-sm p-0.5"
 			>
@@ -122,29 +111,9 @@
 						closeOnSelect={false}
 						aria-label={option.label}
 						title={option.label}
-						class={cn(segment, 'size-7')}
+						class="text-fg-muted data-highlighted:text-fg data-[state=checked]:bg-surface data-[state=checked]:text-fg grid cursor-pointer place-items-center rounded-xs outline-hidden transition-colors duration-(--dur-fast) data-highlighted:bg-fg/6 data-[state=checked]:shadow-xs size-7"
 					>
 						<option.icon class="size-4" />
-					</DropdownMenuPrimitive.RadioItem>
-				{/each}
-			</DropdownMenuPrimitive.RadioGroup>
-		</div>
-		<div class="flex items-center justify-between gap-2 py-1 ps-2.5 pe-1">
-			<span class="text-control">{m.language()}</span>
-			<DropdownMenuPrimitive.RadioGroup
-				value={getLocale()}
-				onValueChange={(value) => setLocale(value as Locale)}
-				aria-label={m.language()}
-				data-segmented
-				class="bg-fill-muted flex gap-0.5 rounded-sm p-0.5"
-			>
-				{#each languages as option (option.value)}
-					<DropdownMenuPrimitive.RadioItem
-						value={option.value}
-						closeOnSelect={false}
-						class={cn(segment, 'text-control h-7 px-2')}
-					>
-						{option.label}
 					</DropdownMenuPrimitive.RadioItem>
 				{/each}
 			</DropdownMenuPrimitive.RadioGroup>
@@ -152,7 +121,7 @@
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item onclick={() => signOut().then(() => goto(resolve('/auth/login')))}>
 			<LogOutIcon />
-			{m.sign_out()}
+			Sign out
 		</DropdownMenu.Item>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>

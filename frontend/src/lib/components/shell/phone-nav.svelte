@@ -3,7 +3,6 @@
 	import type { CurrentUser } from '#lib/api/index.ts';
 	import Logo from '#lib/components/logo.svelte';
 	import * as UiDialog from '#lib/components/ui/dialog/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import MenuIcon from '@lucide/svelte/icons/menu';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Dialog } from 'bits-ui';
@@ -28,7 +27,7 @@
 	<header
 		class="bg-surface sticky top-0 z-(--z-nav) flex h-[52px] items-center gap-2 ps-2 pe-4 shadow-[inset_0_-1px_0_var(--border)] sm:hidden"
 	>
-		<Dialog.Trigger class={ICON_BUTTON} aria-label={m.menu()}>
+		<Dialog.Trigger class={ICON_BUTTON} aria-label="Menu">
 			<MenuIcon class="size-5" />
 		</Dialog.Trigger>
 		<a
@@ -46,16 +45,16 @@
 			data-sidebar
 			class="bg-sidebar text-fg shadow-overlay transition-motion fixed inset-y-0 start-0 z-(--z-overlay) flex w-[min(320px,calc(100%-56px))] flex-col border-e pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] duration-(--dur-slow) outline-none data-closed:-translate-x-full data-closed:duration-(--dur-base) data-closed:ease-in starting:[translate:-100%_0]"
 		>
-			<Dialog.Title class="sr-only">{m.main()}</Dialog.Title>
+			<Dialog.Title class="sr-only">Main</Dialog.Title>
 			<div class="flex h-[52px] shrink-0 items-center gap-2 ps-4 pe-2">
 				{@render brand()}
-				<Dialog.Close class="{ICON_BUTTON} ms-auto" aria-label={m.close()}>
+				<Dialog.Close class="{ICON_BUTTON} ms-auto" aria-label="Close">
 					<XIcon class="size-5" />
 				</Dialog.Close>
 			</div>
 
 			<nav
-				aria-label={m.main()}
+				aria-label="Main"
 				class="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-2 pb-4"
 			>
 				<NavList items={nav} onnavigate={() => (open = false)} />

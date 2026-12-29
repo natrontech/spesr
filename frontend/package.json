@@ -3,10 +3,9 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm messages && vite dev --port ${FRONTEND_PORT:-5190}",
-		"build": "pnpm messages && vite build && touch ../backend/frontend/dist/.gitkeep",
-		"messages": "paraglide-js compile --outdir ./src/lib/paraglide --strategy cookie preferredLanguage baseLocale --output-structure locale-modules",
-		"check": "pnpm messages && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"dev": "vite dev --port ${FRONTEND_PORT:-5190}",
+		"build": "vite build && touch ../backend/frontend/dist/.gitkeep",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test": "vitest run",
@@ -15,8 +14,6 @@
 	"devDependencies": {
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
-		"@inlang/paraglide-js": "^3.5.1",
-		"@inlang/plugin-message-format": "^4.6.4",
 		"@internationalized/date": "^3.12.4",
 		"@lucide/svelte": "^1.92.0",
 		"@sveltejs/adapter-static": "^4.0.0",

@@ -1,6 +1,4 @@
-import { getLocale } from '#lib/paraglide/runtime.js';
-
-export const locale = { en: 'en-US', de: 'de-CH' }[getLocale()];
+export const locale = 'en-US';
 
 // Days come as yyyy-mm-dd, which Date reads as midnight in UTC
 const dayFormatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });

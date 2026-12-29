@@ -2,7 +2,6 @@
 	import { Calendar } from '#lib/components/ui/calendar/index.ts';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import { filledFieldClass } from '#lib/components/ui/input/input.svelte';
-	import { m } from '#lib/paraglide/messages.js';
 	import { cn } from '#lib/utils.ts';
 	import { formatDay } from '#lib/utils/format.ts';
 	import { parseDate } from '@internationalized/date';
@@ -29,7 +28,7 @@
 		)}
 	>
 		<CalendarIcon />
-		{value ? formatDay(value) : m.pick_a_date()}
+		{value ? formatDay(value) : 'Pick a date'}
 	</Popover.Trigger>
 	<Popover.Content class="w-auto overflow-hidden p-0" align="start">
 		<Calendar

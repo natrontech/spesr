@@ -9,4 +9,3 @@
 backend/data
 backend/frontend/dist/*
 !backend/frontend/dist/.gitkeep
-frontend/src/lib/paraglide

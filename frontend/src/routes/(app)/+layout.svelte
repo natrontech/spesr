@@ -4,7 +4,6 @@
 	import { navigation } from '#lib/components/shell/nav.ts';
 	import PhoneNav from '#lib/components/shell/phone-nav.svelte';
 	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -22,7 +21,7 @@
 			{#if navigating.to}
 				<div
 					role="progressbar"
-					aria-label={m.loading_the_page()}
+					aria-label="Loading the page…"
 					class="bg-fg-muted animate-shimmer absolute inset-x-4 top-0 z-10 h-0.5 rounded-full transition-opacity delay-(--t-skeleton-delay) starting:opacity-0"
 				></div>
 			{/if}

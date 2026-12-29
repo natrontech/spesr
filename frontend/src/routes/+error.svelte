@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import EmptyState from '#lib/components/empty-state.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { m } from '#lib/paraglide/messages.js';
 	import FileQuestionIcon from '@lucide/svelte/icons/file-question-mark';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 </script>
@@ -11,18 +10,18 @@
 	{#if page.status === 404}
 		<EmptyState
 			icon={FileQuestionIcon}
-			title={m.page_not_found()}
-			description={m.this_page_doesnt_exist()}
+			title="Page not found"
+			description="This page doesn’t exist or has moved."
 		>
-			<Button href="/">{m.go_to_expenses()}</Button>
+			<Button href="/">Go to expenses</Button>
 		</EmptyState>
 	{:else}
 		<EmptyState
 			icon={TriangleAlertIcon}
-			title={m.spesr_couldnt_load()}
-			description={m.check_your_connection()}
+			title="Spesr couldn’t load"
+			description="Check your connection and try again."
 		>
-			<Button onclick={() => location.reload()}>{m.try_again()}</Button>
+			<Button onclick={() => location.reload()}>Try again</Button>
 		</EmptyState>
 	{/if}
 </div>
