@@ -105,6 +105,23 @@ test('saves an expense without a receipt', async ({ page }) => {
 	await expect(expenseRow(page, description)).toHaveCount(0);
 });
 
+test('zooms into a receipt without squeezing the form', async ({ page }) => {
+	const receipt = await photo(page);
+	const form = await openForm(page);
+	await form.getByLabel('A photo or a PDF').setInputFiles(receipt);
+	const image = form.getByRole('img', { name: 'Receipt' });
+	const amount = form.getByLabel('Amount', { exact: true });
+	await expect(image).toBeVisible();
+	const amountWidth = (await amount.boundingBox())!.width;
+	const fitWidth = (await image.boundingBox())!.width;
+
+	await form.getByRole('button', { name: 'Fit' }).click();
+	await page.getByRole('menuitemradio', { name: '300%' }).click();
+	await expect(form.getByRole('button', { name: '300%' })).toBeVisible();
+	await expect.poll(async () => (await image.boundingBox())!.width).toBeCloseTo(fitWidth * 3, -1);
+	expect((await amount.boundingBox())!.width).toBeCloseTo(amountWidth);
+});
+
 test('shows a PDF receipt', async ({ page }) => {
 	const form = await openForm(page);
 	await form

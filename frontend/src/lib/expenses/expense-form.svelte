@@ -316,7 +316,7 @@
 			</Sheet.Description>
 		</Sheet.Header>
 		<div class="flex min-h-0 flex-1 max-lg:flex-col-reverse">
-			<div class="flex min-h-0 w-full flex-1 flex-col lg:max-w-md">
+			<div class={['flex min-h-0 w-full flex-1 flex-col', receipt && 'lg:max-w-md']}>
 				<Sheet.Body>
 					<Field.Group>
 						<div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-4">
