@@ -1,0 +1,98 @@
+import type { Page } from '@playwright/test';
+import { choose, expect, expenseRow, photo, signIn, test } from '../utils.ts';
+
+const pdf = `%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 300]>>endobj
+trailer<</Root 1 0 R>>
+%%EOF`;
+
+async function openForm(page: Page) {
+	await page.getByRole('button', { name: 'Add expense' }).click();
+	return page.getByRole('dialog', { name: 'Add expense' });
+}
+
+test.beforeEach(({ page }) => signIn(page, 'anna'));
+
+test('fills in the form from a receipt and converts the amount to CHF', async ({ page }) => {
+	const description = `Lunch ${crypto.randomUUID()}`;
+	const receipt = await photo(page);
+	const form = await openForm(page);
+	await form.getByLabel('A photo or a PDF').setInputFiles(receipt);
+
+	await expect(form.getByText('From the receipt, please check')).toHaveCount(4);
+	await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('42.50');
+	await expect(form.getByRole('combobox', { name: 'Currency' })).toHaveText(/EUR/);
+	await expect(form.getByRole('combobox', { name: 'Expense type' })).toHaveText('Meals');
+	await expect(form.getByLabel('Description')).toHaveValue('Café Central, lunch');
+	await expect(form.getByLabel('Amount in CHF')).toHaveValue('39.95');
+
+	await form.getByLabel('Description').fill(description);
+	await choose(page, 'Customer', 'Example Ltd');
+	await form.getByRole('button', { name: 'Save' }).click();
+
+	// The saved expense shows both amounts and its receipt
+	const row = expenseRow(page, description);
+	await expect(row).toContainText('42.50');
+	await expect(row).toContainText('39.95');
+	await row.getByRole('button').click();
+	await expect(page.getByRole('dialog').getByRole('img', { name: 'Receipt' })).toBeVisible();
+});
+
+test('keeps what the person entered while the receipt was read', async ({ page }) => {
+	const receipt = await photo(page);
+	const form = await openForm(page);
+	await form.getByLabel('A photo or a PDF').setInputFiles(receipt);
+	await form.getByLabel('Amount', { exact: true }).fill('99');
+
+	await expect(form.getByLabel('Description')).toHaveValue('Café Central, lunch');
+	await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('99');
+	await expect(form.getByText('From the receipt, please check')).toHaveCount(4);
+	await expect(form.getByLabel('Amount in CHF')).toHaveValue('93.06');
+
+	// The person's own CHF amount wins over the exchange rate as well
+	await form.getByLabel('Amount in CHF').fill('95');
+	await form.getByLabel('Amount', { exact: true }).fill('100');
+	await expect(form.getByLabel('Amount in CHF')).toHaveValue('95');
+});
+
+test('saves an expense without a receipt', async ({ page }) => {
+	const description = `Without receipt ${crypto.randomUUID()}`;
+	const customer = `New customer ${crypto.randomUUID()}`;
+	const form = await openForm(page);
+	await form.getByRole('button', { name: 'Continue without receipt' }).click();
+
+	await form.getByLabel('Amount').fill('12.5');
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form.getByRole('alert')).toHaveText(['Choose an expense type', 'Choose a customer']);
+
+	await choose(page, 'Expense type', 'Meals');
+	await page.getByRole('combobox', { name: 'Customer' }).click();
+	await page.getByPlaceholder('Search', { exact: true }).fill(customer);
+	await page.getByRole('option', { name: `Add “${customer}”` }).click();
+	await form.getByLabel('Description').fill(description);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(expenseRow(page, description)).toContainText('12.50');
+
+	// Changing the type to a distance drops the currency
+	await expenseRow(page, description).getByRole('button').click();
+	await page.getByRole('button', { name: 'Edit' }).click();
+	await choose(page, 'Expense type', 'Car');
+	await page.getByLabel('Distance in km').fill('80');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(expenseRow(page, description)).toContainText('80 km');
+
+	await expenseRow(page, description).getByRole('button').click();
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
+	await expect(expenseRow(page, description)).toHaveCount(0);
+});
+
+test('shows a PDF receipt', async ({ page }) => {
+	const form = await openForm(page);
+	await form
+		.getByLabel('A photo or a PDF')
+		.setInputFiles({ name: 'invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf) });
+	await expect(form.locator('canvas')).toBeVisible();
+});
