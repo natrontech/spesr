@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { signIn } from '#lib/auth.ts';
-	import Logo from '#lib/components/logo.svelte';
+	import CenteredMessage from '#lib/components/centered-message.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { showError } from '#lib/utils/notifications.ts';
 
@@ -21,14 +21,7 @@
 	<title>Sign in · Spesr</title>
 </svelte:head>
 
-<div class="flex w-full flex-col items-center gap-8 text-center">
-	<div class="flex flex-col items-center gap-6">
-		<Logo class="size-16" />
-		<div class="flex flex-col gap-1.5">
-			<h1 class="text-display-m text-fg">Spesr</h1>
-			<p class="text-body text-fg-muted">Sign in with your Microsoft account to continue</p>
-		</div>
-	</div>
+<CenteredMessage title="Spesr" description="Sign in with your Microsoft account to continue">
 	<Button size="lg" class="w-full" isLoading={leaving} onclick={start}>
 		<svg viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 			<path fill="#f35325" d="M1 1h9v9H1z" />
@@ -38,4 +31,4 @@
 		</svg>
 		Sign in with Microsoft
 	</Button>
-</div>
+</CenteredMessage>

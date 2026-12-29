@@ -1,27 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import EmptyState from '#lib/components/empty-state.svelte';
+	import CenteredMessage from '#lib/components/centered-message.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import FileQuestionIcon from '@lucide/svelte/icons/file-question-mark';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 </script>
 
-<div class="grid min-h-dvh place-items-center p-6">
+<main class="mx-auto flex min-h-dvh w-full max-w-sm flex-col items-center justify-center p-6">
 	{#if page.status === 404}
-		<EmptyState
-			icon={FileQuestionIcon}
-			title="Page not found"
-			description="This page doesn’t exist or has moved."
-		>
-			<Button href="/">Go to expenses</Button>
-		</EmptyState>
+		<CenteredMessage title="Page not found" description="This page doesn’t exist or has moved.">
+			<Button size="lg" class="w-full" href="/">Go to expenses</Button>
+		</CenteredMessage>
 	{:else}
-		<EmptyState
-			icon={TriangleAlertIcon}
-			title="Spesr couldn’t load"
-			description="Check your connection and try again."
-		>
-			<Button onclick={() => location.reload()}>Try again</Button>
-		</EmptyState>
+		<CenteredMessage title="Spesr couldn’t load" description="Check your connection and try again.">
+			<Button size="lg" class="w-full" onclick={() => location.reload()}>Try again</Button>
+		</CenteredMessage>
 	{/if}
-</div>
+</main>

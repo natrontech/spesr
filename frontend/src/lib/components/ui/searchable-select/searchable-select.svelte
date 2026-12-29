@@ -93,7 +93,15 @@
 			<Command.Input placeholder="Search" bind:value={search} />
 			<Command.List>
 				{#if !creatable}
-					<Command.Empty>No results found.</Command.Empty>
+					<Command.Empty>
+						{#if items.length}
+							No results found.
+						{:else if oncreate}
+							Type a name to add the first one.
+						{:else}
+							Nothing to choose from yet.
+						{/if}
+					</Command.Empty>
 				{/if}
 				<Command.Group>
 					{#each filteredItems as item (item.value)}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, call, type Expense } from '#lib/api/index.ts';
+	import FileError from '#lib/components/file-error.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
@@ -19,15 +20,15 @@
 
 	let { expense, onedit, ondeleted }: Props = $props();
 
-	const file = $derived(
+	const loadReceipt = () =>
 		expense.receipt &&
-			(call(
-				api.GET('/api/receipts/{id}/file', {
-					params: { path: { id: expense.receipt.id } },
-					parseAs: 'blob'
-				})
-			) as Promise<unknown> as Promise<Blob>)
-	);
+		(call(
+			api.GET('/api/receipts/{id}/file', {
+				params: { path: { id: expense.receipt.id } },
+				parseAs: 'blob'
+			})
+		) as Promise<unknown> as Promise<Blob>);
+	let file = $derived(loadReceipt());
 
 	const details = $derived([
 		{ label: 'Date', value: formatDay(expense.date) },
@@ -93,7 +94,14 @@
 			{:then file}
 				<ReceiptPreview {file} />
 			{:catch}
-				<p class="text-control text-fg-muted p-6">Failed to load the receipt</p>
+				<FileError
+					title="Failed to load the receipt"
+					description="Check your connection and try again."
+				>
+					<Button variant="outline" size="sm" onclick={() => (file = loadReceipt())}>
+						Try again
+					</Button>
+				</FileError>
 			{/await}
 		</div>
 	{/if}

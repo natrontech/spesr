@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import EmptyState from '#lib/components/empty-state.svelte';
+	import FileError from '#lib/components/file-error.svelte';
 	import PageViewer from '#lib/components/page-viewer.svelte';
 	import { pageWidth, type Zoom } from '#lib/components/zoom-control.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
-	import FileWarningIcon from '@lucide/svelte/icons/file-warning';
 	import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
@@ -117,13 +117,10 @@
 		{/each}
 	</PageViewer>
 	{#if failed}
-		<div class="bg-surface absolute inset-0 flex items-center justify-center p-6">
-			<EmptyState
-				class="border-none bg-transparent"
-				icon={FileWarningIcon}
-				title="Preview unavailable"
-				description="This PDF can’t be shown here."
-			/>
+		<div class="absolute inset-0 flex">
+			<FileError title="Preview unavailable" description="This PDF can’t be shown here.">
+				<Button variant="outline" size="sm" href={src} download="receipt.pdf">Download</Button>
+			</FileError>
 		</div>
 	{/if}
 </div>
