@@ -1,0 +1,10 @@
+apiVersion: v2
+name: spesr
+description: Spesr, an app that collects expenses and their receipts
+type: application
+# GitHub links the published chart to this repository through the source
+sources:
+  - https://github.com/natrontech/spesr
+# The release workflow stamps the release tag into both versions
+version: 0.0.0
+appVersion: 0.0.0

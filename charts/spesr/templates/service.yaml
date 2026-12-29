@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "spesr.fullname" . }}
+  labels:
+    {{- include "spesr.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "spesr.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http

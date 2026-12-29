@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "spesr.fullname" . }}
+  labels:
+    {{- include "spesr.labels" . | nindent 4 }}
+spec:
+  # Only one server may use the SQLite database, so the old pod is gone before the new one starts
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      {{- include "spesr.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "spesr.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "spesr.fullname" . }}
+      automountServiceAccountToken: false
+      # The user and group of the image
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: spesr
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: LOG_JSON
+              value: "true"
+            # Go frees memory more eagerly when it gets close to the limit, instead of being killed
+            - name: GOMEMLIMIT
+              valueFrom:
+                resourceFieldRef:
+                  resource: limits.memory
+            - name: ENTRA_TENANT_ID
+              value: {{ required "missing required value config.entra.tenantId" .Values.config.entra.tenantId | quote }}
+            - name: ENTRA_CLIENT_ID
+              value: {{ required "missing required value config.entra.clientId" .Values.config.entra.clientId | quote }}
+            {{- /* Spesr takes an empty variable as unset */}}
+            - name: AI_PROVIDER
+              value: {{ .Values.config.ai.provider | quote }}
+            - name: AI_BASE_URL
+              value: {{ .Values.config.ai.baseUrl | quote }}
+            - name: AI_MODEL
+              value: {{ .Values.config.ai.model | quote }}
+          {{- with .Values.existingSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ . }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 8090
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "spesr.fullname" . }}
+        # Exports and PDFs leave temporary files here, which stay behind when the container is killed
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

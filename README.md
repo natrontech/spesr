@@ -34,6 +34,14 @@ The image is `ghcr.io/natrontech/spesr`. It listens on port 8090, answers health
 
 Add `_FILE` to a name to read the value from a file, such as `AI_API_KEY_FILE=/run/secrets/ai-key`.
 
+### Kubernetes
+
+The settings go under `config` in the [values](charts/spesr/values.yaml) of the Helm chart, and `AI_API_KEY` into a Secret set in `existingSecret`:
+
+```sh
+helm install spesr oci://ghcr.io/natrontech/charts/spesr --values values.yaml
+```
+
 ### App registration in Entra ID
 
 1. Register a **single-page application** with the redirect URI `https://<your host>/auth/callback`.

@@ -1,4 +1,4 @@
-name: Docker Image Build & Push
+name: Release
 
 on:
   release:
@@ -40,3 +40,31 @@ jobs:
           build-args: VERSION=${{ github.ref_name }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  # The chart is published after the image it deploys, so no chart ever points to a missing image
+  chart:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.3
+
+      - name: Log in to the Container registry
+        run: printf '%s' "$GITHUB_TOKEN" | helm registry login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The chart's version has no leading v, while the appVersion is the image's tag and keeps it
+      - name: Package and push the chart
+        run: |
+          helm package charts/spesr --version "${GITHUB_REF_NAME#v}" --app-version "$GITHUB_REF_NAME"
+          helm push "spesr-${GITHUB_REF_NAME#v}.tgz" "oci://$REGISTRY/$GITHUB_REPOSITORY_OWNER/charts"

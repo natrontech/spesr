@@ -46,6 +46,17 @@ jobs:
       - name: Test
         run: pnpm test
 
+  chart:
+    name: Helm Chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.3
+      - name: Lint
+        run: helm lint charts/spesr --strict --values charts/spesr/ci/values.yaml
+
   browser-tests:
     name: Browser Tests
     runs-on: ubuntu-latest
