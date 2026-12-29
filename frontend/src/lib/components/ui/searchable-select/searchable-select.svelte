@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as Command from '#lib/components/ui/command/index.ts';
 	import * as Popover from '#lib/components/ui/popover/index.ts';
 	import { filledFieldClass } from '#lib/components/ui/input/input.svelte';
@@ -19,6 +20,8 @@
 		value: string;
 		// Adds what the person searched for, for lists they may extend
 		oncreate?: (label: string) => void;
+		// Shown before the label of each item
+		leading?: Snippet<[string]>;
 		placeholder?: string;
 		id?: string;
 		class?: string;
@@ -29,6 +32,7 @@
 		items,
 		value = $bindable(),
 		oncreate,
+		leading,
 		placeholder = 'Select an option',
 		id,
 		class: className,
@@ -73,7 +77,8 @@
 					className
 				)}
 			>
-				<span class={cn('min-w-0 truncate', !selected && 'text-fg-muted')}>
+				{@render leading?.(value)}
+				<span class={cn('min-w-0 flex-1 truncate', !selected && 'text-fg-muted')}>
 					{selected?.label ?? placeholder}
 				</span>
 				<ChevronDownIcon class="text-fg-muted pointer-events-none size-4 shrink-0" />
@@ -97,6 +102,7 @@
 							data-checked={item.value === value}
 							onSelect={() => select(item)}
 						>
+							{@render leading?.(item.value)}
 							{#if item.description}
 								<span class="flex min-w-0 flex-col">
 									<span class="truncate">{item.label}</span>

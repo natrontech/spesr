@@ -33,6 +33,8 @@ type Config struct {
 	EntraClientID string `env:"ENTRA_CLIENT_ID"`
 	// EntraAuthority is the issuer of the tenant's v2 tokens, which only development and tests point at their own
 	EntraAuthority string `env:"ENTRA_AUTHORITY"`
+	// GraphURL is the origin of Microsoft Graph, where the browser gets the profile picture, and which only development and tests point at their own
+	GraphURL string `env:"GRAPH_URL" default:"https://graph.microsoft.com"`
 
 	// AIProvider reads the receipts, and nobody does while it is empty
 	AIProvider string `env:"AI_PROVIDER"`

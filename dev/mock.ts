@@ -74,6 +74,14 @@ function tokens(key: string) {
   };
 }
 
+// Drawn portraits stand in for the profile pictures, and Ben has none
+const portraits: Record<string, string> = {
+  "anna-object-id": "#8a4b2f",
+  "fiona-object-id": "#2f5d8a",
+};
+const portrait = (shirt: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#9cc5e8"/><circle cx="48" cy="38" r="18" fill="#f3d3b8"/><path d="M12 96a36 34 0 0 1 72 0z" fill="${shirt}"/></svg>`;
+
 async function readBody(request: IncomingMessage) {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk);
@@ -118,10 +126,13 @@ createServer(async (request, response) => {
       .writeHead(status, {
         "Content-Type": type,
         ...(isLocal(origin) && { "Access-Control-Allow-Origin": origin }),
+        "Access-Control-Allow-Headers": "Authorization",
       })
       .end(body);
   const json = (body: unknown, status?: number) =>
     send(JSON.stringify(body), "application/json", status);
+
+  if (request.method === "OPTIONS") return send("", "text/plain");
 
   switch (url.pathname) {
     case "/entra/.well-known/openid-configuration":
@@ -179,6 +190,9 @@ createServer(async (request, response) => {
         if (verifier.digest("base64url") === challenge)
           return json(tokens(key));
       } else if (people[form.get("refresh_token")!]) {
+        // Microsoft Graph takes only tokens of its own
+        if (form.get("scope")?.endsWith("/ProfilePhoto.Read.All"))
+          return json({ access_token: form.get("refresh_token") });
         return json(tokens(form.get("refresh_token")!));
       }
       return json({ error: "invalid_grant" }, 400);
@@ -214,8 +228,14 @@ createServer(async (request, response) => {
     case "/rates":
       return send(rates(url.searchParams.get("d")!), "application/xml");
 
-    default:
+    default: {
+      const photo = url.pathname.match(
+        /^\/v1\.0\/users\/(.+)\/photos\/96x96\/\$value$/,
+      );
+      if (photo && portraits[photo[1]])
+        return send(portrait(portraits[photo[1]]), "image/svg+xml");
       return json({ error: "not found" }, 404);
+    }
   }
 }).listen(port, () =>
   console.log(`Mock listens on ${issuer.replace("/entra", "")}`),

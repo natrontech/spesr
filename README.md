@@ -41,6 +41,7 @@ Add `_FILE` to a name to read the value from a file, such as `AI_API_KEY_FILE=/r
 3. Expose an API with the Application ID URI `api://<client ID>` and the scope `access_as_user`.
 4. Add the app role `Spesr.Finance` for users and assign it to the people who export everybody's expenses and manage the expense types.
 5. Set **Assignment required** to **Yes** in the properties of the enterprise application, and assign the people or groups who use Spesr. Otherwise everyone in the tenant can sign in, including guests.
+6. Grant admin consent for the delegated Microsoft Graph permission `ProfilePhoto.Read.All`, which Spesr shows the profile pictures with. Without it, people see their initials.
 
 ## Development
 

@@ -36,3 +36,16 @@ test('signs in again before the expense form opens when Entra no longer renews t
 	await page.getByRole('link', { name: 'Anna Muster' }).click();
 	await expect(page.getByRole('dialog', { name: 'Add expense' })).toBeVisible();
 });
+
+test('shows the profile picture, or the initials of people without one', async ({ page }) => {
+	const account = page.getByRole('button', { name: 'Account menu' });
+	await signIn(page, 'anna');
+	await expect(account.locator('img')).toBeVisible();
+
+	await account.click();
+	await page.getByRole('menuitem', { name: 'Sign out' }).click();
+	const missing = page.waitForResponse(/photos/);
+	await signIn(page, 'ben');
+	expect((await missing).status()).toBe(404);
+	await expect(account).toHaveText('BB');
+});

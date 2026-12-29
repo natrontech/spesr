@@ -4,6 +4,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.ts';
+	import UserAvatar from '#lib/components/user-avatar.svelte';
 	import ReceiptPreview from '#lib/receipts/receipt-preview.svelte';
 	import { formatDay, formatMoney } from '#lib/utils/format.ts';
 	import { showError } from '#lib/utils/notifications.ts';
@@ -33,7 +34,7 @@
 		{ label: 'Date', value: formatDay(expense.date) },
 		{ label: 'Expense type', value: expense.type.name },
 		{ label: 'Customer', value: expense.customer.name },
-		{ label: 'Person', value: expense.user.name },
+		{ label: 'Person', value: expense.user.name, user: expense.user },
 		{ label: 'Paid with the company card', value: expense.companyCard ? 'Yes' : 'No' },
 		{ label: 'Description', value: expense.description || '–' }
 	]);
@@ -66,10 +67,13 @@
 <div class="flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
 	<div class="w-full lg:max-w-sm lg:overflow-y-auto">
 		<dl class="flex flex-col gap-4 px-6 pt-2 pb-6">
-			{#each details as { label, value } (label)}
+			{#each details as { label, value, user } (label)}
 				<div class="flex flex-col gap-0.5">
 					<dt class="text-caption text-fg-muted">{label}</dt>
-					<dd class="text-body whitespace-pre-line">{value}</dd>
+					<dd class="text-body flex items-center gap-2 whitespace-pre-line">
+						{#if user}<UserAvatar {user} class="size-6" />{/if}
+						{value}
+					</dd>
 				</div>
 			{/each}
 			{#if !file}

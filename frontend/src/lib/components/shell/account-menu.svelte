@@ -3,9 +3,8 @@
 	import { resolve } from '$app/paths';
 	import type { CurrentUser } from '#lib/api/index.ts';
 	import { signOut } from '#lib/auth.ts';
-	import * as Avatar from '#lib/components/ui/avatar/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
-	import { initials } from '#lib/utils/format.ts';
+	import UserAvatar from '#lib/components/user-avatar.svelte';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MonitorIcon from '@lucide/svelte/icons/monitor';
 	import MoonIcon from '@lucide/svelte/icons/moon';
@@ -31,8 +30,6 @@
 			value === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : value === 'dark';
 		document.documentElement.classList.toggle('dark', dark);
 	}
-
-	let userInitials = $derived(initials(user.name));
 </script>
 
 <DropdownMenu.Root>
@@ -40,16 +37,12 @@
 		class="focus-visible:outline-ring rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
 		aria-label="Account menu"
 	>
-		<Avatar.Root class="size-8">
-			<Avatar.Fallback>{userInitials}</Avatar.Fallback>
-		</Avatar.Root>
+		<UserAvatar {user} class="size-8" />
 	</DropdownMenu.Trigger>
 
 	<DropdownMenu.Content class="bg-surface-raised w-60" align="end">
 		<div class="flex items-center gap-3 px-2 py-2">
-			<Avatar.Root class="size-10">
-				<Avatar.Fallback>{userInitials}</Avatar.Fallback>
-			</Avatar.Root>
+			<UserAvatar {user} class="size-10" />
 			<div class="flex min-w-0 flex-col">
 				<span class="truncate text-[13px] font-medium">{user.name}</span>
 				<span class="text-fg-muted truncate text-xs">{user.email}</span>

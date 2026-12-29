@@ -42,6 +42,26 @@ export async function signOut() {
 	await navigator.locks.request(tokenLock, () => manager.removeUser());
 }
 
+// Exchanges the refresh token for one that Microsoft Graph takes, or returns nothing if the tenant doesn't let Spesr read the photos
+export async function graphToken(): Promise<string | undefined> {
+	const manager = await userManager();
+	const { clientId, graphUrl } = await getConfig();
+	const [user, tokenEndpoint] = await Promise.all([
+		manager.getUser(),
+		manager.metadataService.getTokenEndpoint()
+	]);
+	const response = await fetch(tokenEndpoint!, {
+		method: 'POST',
+		body: new URLSearchParams({
+			grant_type: 'refresh_token',
+			client_id: clientId,
+			refresh_token: user!.refresh_token!,
+			scope: `${graphUrl}/ProfilePhoto.Read.All`
+		})
+	});
+	return response.ok ? (await response.json()).access_token : undefined;
+}
+
 // Returns a token that is valid for at least minSeconds, and signs in again and returns to target when Entra no longer renews it
 export async function accessToken(
 	minSeconds = 60,

@@ -15,13 +15,15 @@ type ClientConfig struct {
 	Authority     string `json:"authority" doc:"The issuer to sign in with"`
 	ClientID      string `json:"clientId"`
 	Scope         string `json:"scope" doc:"The scopes to request, which get a token for this API"`
+	GraphURL      string `json:"graphUrl" doc:"The origin of Microsoft Graph, which has the profile pictures"`
 	ReadsReceipts bool   `json:"readsReceipts" doc:"Whether an AI provider is configured that reads receipts"`
 }
 
 type User struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	ObjectID string `json:"objectId" doc:"The ID in Entra, which Microsoft Graph has the profile picture under"`
 }
 
 type CurrentUser struct {
@@ -42,13 +44,14 @@ func (s *Service) getConfig(context.Context, *struct{}) (*struct{ Body ClientCon
 		ClientID:  s.cfg.EntraClientID,
 		// offline_access brings the refresh token, without which the browser would have to renew in an iframe that third-party cookie rules block
 		Scope:         "openid profile email offline_access api://" + s.cfg.EntraClientID + "/" + scopeUser,
+		GraphURL:      s.cfg.GraphURL,
 		ReadsReceipts: s.cfg.AIProvider != "",
 	}}, nil
 }
 
 func (s *Service) getCurrentUser(ctx context.Context, _ *struct{}) (*struct{ Body CurrentUser }, error) {
 	p := From(ctx)
-	return &struct{ Body CurrentUser }{CurrentUser{User: User{ID: p.UserID, Name: p.Name, Email: p.Email}, Finance: p.Finance}}, nil
+	return &struct{ Body CurrentUser }{CurrentUser{User: User{ID: p.UserID, Name: p.Name, Email: p.Email, ObjectID: p.ObjectID}, Finance: p.Finance}}, nil
 }
 
 func (s *Service) listUsers(ctx context.Context, _ *struct{}) (*struct{ Body []User }, error) {
@@ -58,7 +61,7 @@ func (s *Service) listUsers(ctx context.Context, _ *struct{}) (*struct{ Body []U
 	}
 	users := make([]User, len(rows))
 	for i, u := range rows {
-		users[i] = User{ID: u.ID, Name: u.Name, Email: u.Email}
+		users[i] = User{ID: u.ID, Name: u.Name, Email: u.Email, ObjectID: u.EntraObjectID}
 	}
 	return &struct{ Body []User }{users}, nil
 }

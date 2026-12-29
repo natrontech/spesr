@@ -86,7 +86,7 @@ func (q *Queries) GetExpenseDate(ctx context.Context, arg GetExpenseDateParams) 
 const listExpenses = `-- name: ListExpenses :many
 SELECT
     e.id, e.date, e.description, e.amount, e.currency, e.amount_chf, e.company_card,
-    e.user_id, u.name AS user_name,
+    e.user_id, u.name AS user_name, u.entra_object_id AS user_object_id,
     e.customer_id, c.name AS customer_name,
     e.expense_type_id, t.name AS expense_type_name, t.unit,
     e.receipt_id, r.filename AS receipt_filename, r.content_type AS receipt_content_type
@@ -117,6 +117,7 @@ type ListExpensesRow struct {
 	CompanyCard        bool
 	UserID             string
 	UserName           string
+	UserObjectID       string
 	CustomerID         string
 	CustomerName       string
 	ExpenseTypeID      string
@@ -147,6 +148,7 @@ func (q *Queries) ListExpenses(ctx context.Context, arg ListExpensesParams) ([]L
 			&i.CompanyCard,
 			&i.UserID,
 			&i.UserName,
+			&i.UserObjectID,
 			&i.CustomerID,
 			&i.CustomerName,
 			&i.ExpenseTypeID,

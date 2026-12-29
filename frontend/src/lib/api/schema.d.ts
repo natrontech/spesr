@@ -241,6 +241,8 @@ export interface components {
 			/** @description The issuer to sign in with */
 			authority: string;
 			clientId: string;
+			/** @description The origin of Microsoft Graph, which has the profile pictures */
+			graphUrl: string;
 			/** @description Whether an AI provider is configured that reads receipts */
 			readsReceipts: boolean;
 			/** @description The scopes to request, which get a token for this API */
@@ -255,6 +257,8 @@ export interface components {
 			finance: boolean;
 			id: string;
 			name: string;
+			/** @description The ID in Entra, which Microsoft Graph has the profile picture under */
+			objectId: string;
 		};
 		Customer: {
 			id: string;
@@ -285,7 +289,7 @@ export interface components {
 			id: string;
 			receipt?: components['schemas']['Receipt'];
 			type: components['schemas']['ExpenseType'];
-			user: components['schemas']['Ref'];
+			user: components['schemas']['Person'];
 		};
 		ExpenseInput: {
 			/**
@@ -322,6 +326,12 @@ export interface components {
 		FieldError: {
 			field: string;
 			message: string;
+		};
+		Person: {
+			id: string;
+			name: string;
+			/** @description The ID in Entra, which Microsoft Graph has the profile picture under */
+			objectId: string;
 		};
 		Rate: {
 			/**
@@ -372,6 +382,8 @@ export interface components {
 			email: string;
 			id: string;
 			name: string;
+			/** @description The ID in Entra, which Microsoft Graph has the profile picture under */
+			objectId: string;
 		};
 	};
 	responses: never;

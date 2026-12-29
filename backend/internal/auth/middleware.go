@@ -15,6 +15,8 @@ type Principal struct {
 	UserID string
 	Name   string
 	Email  string
+	// ObjectID is the user's ID in Entra
+	ObjectID string
 	// Finance lets the user read and export everyone's expenses and manage the expense types
 	Finance bool
 }

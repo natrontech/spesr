@@ -2,7 +2,7 @@
 -- Empty filters match everything
 SELECT
     e.id, e.date, e.description, e.amount, e.currency, e.amount_chf, e.company_card,
-    e.user_id, u.name AS user_name,
+    e.user_id, u.name AS user_name, u.entra_object_id AS user_object_id,
     e.customer_id, c.name AS customer_name,
     e.expense_type_id, t.name AS expense_type_name, t.unit,
     e.receipt_id, r.filename AS receipt_filename, r.content_type AS receipt_content_type

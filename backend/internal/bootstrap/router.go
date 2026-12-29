@@ -62,7 +62,7 @@ func securityHeaders(cfg *config.Config, next http.Handler) http.Handler {
 	// SvelteKit sets script-src itself in a meta tag, because it knows the hash of its inline start script
 	// There is no default-src here, since that would apply to scripts as well and block the inline one
 	policy := strings.Join([]string{
-		"connect-src 'self' blob: " + authority.Scheme + "://" + authority.Host,
+		"connect-src 'self' blob: " + authority.Scheme + "://" + authority.Host + " " + cfg.GraphURL,
 		"img-src 'self' blob: data:",
 		"font-src 'self'",
 		"style-src 'self' 'unsafe-inline'",

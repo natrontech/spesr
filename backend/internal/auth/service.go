@@ -78,7 +78,7 @@ func (s *Service) verify(ctx context.Context, raw string) (Principal, error) {
 	if err != nil {
 		return Principal{}, err
 	}
-	return Principal{UserID: user.ID, Name: user.Name, Email: user.Email, Finance: slices.Contains(claims.Roles, roleFinance)}, nil
+	return Principal{UserID: user.ID, Name: user.Name, Email: user.Email, ObjectID: user.EntraObjectID, Finance: slices.Contains(claims.Roles, roleFinance)}, nil
 }
 
 // discover fetches the tenant's metadata lazily, so the app starts even when Entra is briefly unreachable

@@ -28,9 +28,15 @@ type Ref struct {
 	Name string `json:"name"`
 }
 
+// Person is who an expense belongs to
+type Person struct {
+	Ref
+	ObjectID string `json:"objectId" doc:"The ID in Entra, which Microsoft Graph has the profile picture under"`
+}
+
 type Expense struct {
 	ID          string                   `json:"id"`
-	User        Ref                      `json:"user"`
+	User        Person                   `json:"user"`
 	Customer    Ref                      `json:"customer"`
 	Type        expensetypes.ExpenseType `json:"type"`
 	Date        string                   `json:"date" format:"date"`
@@ -85,7 +91,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Expense, error) {
 	for i, r := range rows {
 		expenses[i] = Expense{
 			ID:       r.ID,
-			User:     Ref{ID: r.UserID, Name: r.UserName},
+			User:     Person{Ref: Ref{ID: r.UserID, Name: r.UserName}, ObjectID: r.UserObjectID},
 			Customer: Ref{ID: r.CustomerID, Name: r.CustomerName},
 			Type:     expensetypes.ExpenseType{ID: r.ExpenseTypeID, Name: r.ExpenseTypeName, Unit: r.Unit},
 			Date:     r.Date, Description: r.Description,
