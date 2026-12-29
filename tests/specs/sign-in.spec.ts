@@ -15,6 +15,16 @@ test('returns to the page the person opened', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 });
 
+test('leaves for the sign-in once, although the page makes several requests', async ({ page }) => {
+	const redirects: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().startsWith(`${mockUrl}/entra/authorize`)) redirects.push(request.url());
+	});
+	await page.goto('/all-expenses');
+	await expect(page.getByRole('link', { name: 'Fiona Finanz' })).toBeVisible();
+	expect(redirects).toHaveLength(1);
+});
+
 test('renews an expired token without a new sign-in', async ({ page }) => {
 	await signIn(page, 'anna');
 	await expireToken(page);

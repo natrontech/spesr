@@ -2,6 +2,7 @@ import { ErrorResponse, UserManager, WebStorageStateStore } from 'oidc-client-ts
 import { getConfig } from '#lib/api/config.ts';
 
 let manager: UserManager | undefined;
+let redirect: Promise<void> | undefined;
 
 // Held while the stored tokens change, which all tabs share
 const tokenLock = 'tokens';
@@ -24,7 +25,10 @@ async function userManager() {
 
 // Leaves for Entra, which returns to target once the person is signed in
 export async function signIn(target: string): Promise<never> {
-	await (await userManager()).signinRedirect({ state: target });
+	const manager = await userManager();
+	// Requests that run side by side share one redirect, as a second one would cancel the first
+	redirect ??= manager.signinRedirect({ state: target }).finally(() => (redirect = undefined));
+	await redirect;
 	// The page is about to unload, so nothing after this may run anymore
 	return new Promise<never>(() => {});
 }
