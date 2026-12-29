@@ -19,16 +19,14 @@
 		{ value: 'system', label: 'System', icon: MonitorIcon }
 	];
 
-	// theme.js applies the stored theme before the first paint and again when the system appearance changes
+	// theme.js applies the stored theme before the first paint and again when it or the system appearance changes
 	let theme = $state(localStorage.getItem('theme') ?? 'system');
 
 	function setTheme(value: string) {
 		theme = value;
 		if (value === 'system') localStorage.removeItem('theme');
 		else localStorage.setItem('theme', value);
-		const dark =
-			value === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : value === 'dark';
-		document.documentElement.classList.toggle('dark', dark);
+		dispatchEvent(new Event('themechange'));
 	}
 </script>
 

@@ -11,12 +11,14 @@
 		'h-7! rounded-xs! bg-transparent! px-2! text-caption! font-medium! text-inverse-fg! hover:bg-inverse-hover!';
 </script>
 
+<!-- On phones the toasts stay above the tab bar -->
 <!-- svelte-sonner ships unlayered CSS, which beats layered Tailwind utilities, so overrides need the important modifier -->
 <Sonner
 	containerAriaLabel="Notifications"
 	class="toaster group z-(--z-toast)! font-sans!"
 	style="--normal-bg: var(--inverse); --normal-text: var(--inverse-fg); --normal-border: var(--inverse-border); --border-radius: var(--radius-lg);"
 	gap={8}
+	mobileOffset={{ bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
 	toastOptions={{
 		classes: {
 			toast:

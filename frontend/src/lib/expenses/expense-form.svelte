@@ -287,8 +287,11 @@
 				: 'Start with the receipt, if you have one.'}
 		</Sheet.Description>
 	</Sheet.Header>
-	<div class="flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-6">
-		<ReceiptPicker onpick={attach} class="min-h-0 flex-1 flex-col" />
+	<div
+		data-start
+		class="flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-[calc(--spacing(6)+env(safe-area-inset-bottom))]"
+	>
+		<ReceiptPicker onpick={attach} class="max-sm:h-32 sm:min-h-0 sm:flex-1 sm:flex-col" />
 		<Button variant="ghost" onclick={continueWithout}>Continue without receipt</Button>
 	</div>
 {:else}

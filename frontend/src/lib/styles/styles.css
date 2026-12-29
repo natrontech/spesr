@@ -59,6 +59,8 @@
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 		text-rendering: optimizeLegibility;
+		/* Controls show their own pressed state, so the browser's gray flash on tap goes */
+		-webkit-tap-highlight-color: transparent;
 	}
 
 	/* The app keeps room for the scrollbar so pages and tabs don't shift sideways when one gets long enough to scroll */

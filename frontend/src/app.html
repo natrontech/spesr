@@ -2,9 +2,14 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!-- theme.js switches it to the dark color -->
+		<meta name="theme-color" content="#fefefe" />
 		<title>Spesr</title>
-		<link rel="icon" href="/favicon.ico" />
+		<!-- The SVG follows the system appearance, the ICO is for browsers without SVG favicons -->
+		<!-- Without sizes, Chrome prefers the ICO -->
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/manifest.json" />
 		<!-- A file of its own, since the Content Security Policy blocks inline scripts -->
