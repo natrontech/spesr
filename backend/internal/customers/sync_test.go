@@ -57,8 +57,8 @@ func TestSync(t *testing.T) {
 		rows, err := s.queries.ListCustomers(t.Context(), "")
 		require.NoError(t, err)
 		customers := map[string]Customer{}
-		for _, c := range rows {
-			customers[c.Name] = s.customer(c)
+		for _, r := range rows {
+			customers[r.Customer.Name] = s.customer(r.Customer)
 		}
 		return customers
 	}

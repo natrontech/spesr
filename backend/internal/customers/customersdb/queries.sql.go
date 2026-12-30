@@ -35,6 +35,18 @@ func (q *Queries) DeleteBexioConnection(ctx context.Context) error {
 	return err
 }
 
+const deleteCustomer = `-- name: DeleteCustomer :execrows
+DELETE FROM customers WHERE id = ?1
+`
+
+func (q *Queries) DeleteCustomer(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteCustomer, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getBexioConnection = `-- name: GetBexioConnection :one
 SELECT id, refresh_token, synced_at FROM bexio_connection
 `
@@ -64,24 +76,34 @@ func (q *Queries) LinkCustomerByName(ctx context.Context, arg LinkCustomerByName
 }
 
 const listCustomers = `-- name: ListCustomers :many
-SELECT c.id, c.name, c.bexio_id
+SELECT c.id, c.name, c.bexio_id, EXISTS (SELECT 1 FROM expenses WHERE customer_id = c.id) AS used
 FROM customers c
 LEFT JOIN expenses e ON e.customer_id = c.id AND e.user_id = ?1
 GROUP BY c.id
 ORDER BY COUNT(e.id) DESC, c.name COLLATE NOCASE
 `
 
+type ListCustomersRow struct {
+	Customer Customer
+	Used     bool
+}
+
 // The customers the user has most expenses for come first
-func (q *Queries) ListCustomers(ctx context.Context, userID string) ([]Customer, error) {
+func (q *Queries) ListCustomers(ctx context.Context, userID string) ([]ListCustomersRow, error) {
 	rows, err := q.db.QueryContext(ctx, listCustomers, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Customer{}
+	items := []ListCustomersRow{}
 	for rows.Next() {
-		var i Customer
-		if err := rows.Scan(&i.ID, &i.Name, &i.BexioID); err != nil {
+		var i ListCustomersRow
+		if err := rows.Scan(
+			&i.Customer.ID,
+			&i.Customer.Name,
+			&i.Customer.BexioID,
+			&i.Used,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -93,6 +115,21 @@ func (q *Queries) ListCustomers(ctx context.Context, userID string) ([]Customer,
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveExpenses = `-- name: MoveExpenses :exec
+UPDATE expenses SET customer_id = ?1, updated_at = ?2 WHERE customer_id = ?3
+`
+
+type MoveExpensesParams struct {
+	MoveTo string
+	Now    int64
+	ID     string
+}
+
+func (q *Queries) MoveExpenses(ctx context.Context, arg MoveExpensesParams) error {
+	_, err := q.db.ExecContext(ctx, moveExpenses, arg.MoveTo, arg.Now, arg.ID)
+	return err
 }
 
 const renameCustomer = `-- name: RenameCustomer :one

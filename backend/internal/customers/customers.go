@@ -26,6 +26,11 @@ type Customer struct {
 	FromBexio bool   `json:"fromBexio" doc:"Whether the name comes from bexio, so the next sync would undo another one"`
 }
 
+type ListedCustomer struct {
+	Customer
+	Used bool `json:"used" doc:"Whether anybody has expenses for the customer, which have to move before it can be deleted"`
+}
+
 type Service struct {
 	cfg     *config.Config
 	db      *sql.DB
@@ -43,6 +48,7 @@ func (s *Service) RegisterRoutes(api huma.API, authn *auth.Service) {
 	httpserver.Register(api, huma.Operation{OperationID: "list-customers", Method: http.MethodGet, Path: "/api/customers"}, authn.SignedIn(), s.list)
 	httpserver.Register(api, huma.Operation{OperationID: "create-customer", Method: http.MethodPost, Path: "/api/customers"}, authn.Metered(), s.create)
 	httpserver.Register(api, huma.Operation{OperationID: "update-customer", Method: http.MethodPut, Path: "/api/customers/{id}"}, authn.SignedIn(), s.update)
+	httpserver.Register(api, huma.Operation{OperationID: "delete-customer", Method: http.MethodDelete, Path: "/api/customers/{id}"}, authn.Finance(), s.delete)
 	httpserver.Register(api, huma.Operation{OperationID: "get-bexio", Method: http.MethodGet, Path: "/api/bexio"}, authn.Finance(), s.getBexio)
 	httpserver.Register(api, huma.Operation{OperationID: "start-bexio-sign-in", Method: http.MethodPost, Path: "/api/bexio/sign-in"}, authn.Finance(), s.startBexioSignIn)
 	httpserver.Register(api, huma.Operation{OperationID: "connect-bexio", Method: http.MethodPut, Path: "/api/bexio/connection"}, authn.Finance(), s.connectBexio)
@@ -59,16 +65,16 @@ func (s *Service) customer(c customersdb.Customer) Customer {
 	return Customer{ID: c.ID, Name: c.Name, FromBexio: c.BexioID != nil && s.cfg.BexioClientID != ""}
 }
 
-func (s *Service) list(ctx context.Context, _ *struct{}) (*struct{ Body []Customer }, error) {
+func (s *Service) list(ctx context.Context, _ *struct{}) (*struct{ Body []ListedCustomer }, error) {
 	rows, err := s.queries.ListCustomers(ctx, auth.From(ctx).UserID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list customers: %w", err)
 	}
-	customers := make([]Customer, len(rows))
-	for i, c := range rows {
-		customers[i] = s.customer(c)
+	customers := make([]ListedCustomer, len(rows))
+	for i, r := range rows {
+		customers[i] = ListedCustomer{Customer: s.customer(r.Customer), Used: r.Used}
 	}
-	return &struct{ Body []Customer }{customers}, nil
+	return &struct{ Body []ListedCustomer }{customers}, nil
 }
 
 func (s *Service) create(ctx context.Context, in *struct{ Body CustomerInput }) (*output, error) {
@@ -90,4 +96,36 @@ func (s *Service) update(ctx context.Context, in *struct {
 		return nil, fmt.Errorf("failed to rename customer: %w", err)
 	}
 	return &output{s.customer(c)}, nil
+}
+
+func (s *Service) delete(ctx context.Context, in *struct {
+	ID     string `path:"id"`
+	MoveTo string `query:"moveTo" doc:"The customer that takes over the expenses, only needed if there are any"`
+}) (*struct{}, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	queries := s.queries.WithTx(tx)
+
+	// The database refuses to leave expenses without a customer, so either step fails when they have nowhere to go
+	var deleted int64
+	err = queries.MoveExpenses(ctx, customersdb.MoveExpensesParams{ID: in.ID, MoveTo: in.MoveTo, Now: database.Now()})
+	if err == nil {
+		deleted, err = queries.DeleteCustomer(ctx, in.ID)
+	}
+	if database.IsForeignKeyViolation(err) {
+		return nil, apperror.Conflict("Expenses use this customer, so choose another one to move them to")
+	} else if err != nil {
+		return nil, fmt.Errorf("failed to delete customer: %w", err)
+	}
+	if deleted == 0 {
+		return nil, apperror.NotFound("Customer")
+	}
+	err = tx.Commit()
+	if err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+	return nil, nil
 }

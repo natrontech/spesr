@@ -94,7 +94,7 @@ export interface paths {
 		get?: never;
 		put: operations['update-customer'];
 		post?: never;
-		delete?: never;
+		delete: operations['delete-customer'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -126,7 +126,7 @@ export interface paths {
 		get?: never;
 		put: operations['update-expense-type'];
 		post?: never;
-		delete?: never;
+		delete: operations['delete-expense-type'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -323,7 +323,7 @@ export interface components {
 		};
 		CurrentUser: {
 			email: string;
-			/** @description Whether the user sees everyone's expenses, manages the expense types and connects bexio */
+			/** @description Whether the user sees everyone's expenses, manages the expense types, deletes customers and connects bexio */
 			finance: boolean;
 			id: string;
 			name: string;
@@ -398,6 +398,22 @@ export interface components {
 		FieldError: {
 			field: string;
 			message: string;
+		};
+		ListedCustomer: {
+			/** @description Whether the name comes from bexio, so the next sync would undo another one */
+			fromBexio: boolean;
+			id: string;
+			name: string;
+			/** @description Whether anybody has expenses for the customer, which have to move before it can be deleted */
+			used: boolean;
+		};
+		ListedExpenseType: {
+			id: string;
+			name: string;
+			/** @enum {string} */
+			unit: 'CHF' | 'km';
+			/** @description Whether anybody has expenses of the type, which have to move before it can be deleted */
+			used: boolean;
 		};
 		Person: {
 			id: string;
@@ -606,7 +622,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['Customer'][];
+					'application/json': components['schemas']['ListedCustomer'][];
 				};
 			};
 			/** @description Error */
@@ -688,6 +704,38 @@ export interface operations {
 			};
 		};
 	};
+	'delete-customer': {
+		parameters: {
+			query?: {
+				/** @description The customer that takes over the expenses, only needed if there are any */
+				moveTo?: string;
+			};
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Error */
+			default: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Body'];
+				};
+			};
+		};
+	};
 	'list-expense-types': {
 		parameters: {
 			query?: never;
@@ -703,7 +751,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['ExpenseType'][];
+					'application/json': components['schemas']['ListedExpenseType'][];
 				};
 			};
 			/** @description Error */
@@ -773,6 +821,38 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['ExpenseType'];
 				};
+			};
+			/** @description Error */
+			default: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Body'];
+				};
+			};
+		};
+	};
+	'delete-expense-type': {
+		parameters: {
+			query?: {
+				/** @description The type that takes over the expenses, which must have the same unit and is only needed if there are any */
+				moveTo?: string;
+			};
+			header?: never;
+			path: {
+				id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 			/** @description Error */
 			default: {

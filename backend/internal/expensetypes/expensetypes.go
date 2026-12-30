@@ -26,18 +26,25 @@ type ExpenseType struct {
 	Unit string `json:"unit" enum:"CHF,km"`
 }
 
+type ListedExpenseType struct {
+	ExpenseType
+	Used bool `json:"used" doc:"Whether anybody has expenses of the type, which have to move before it can be deleted"`
+}
+
 type Service struct {
+	db      *sql.DB
 	queries *expensetypesdb.Queries
 }
 
 func New(db *sql.DB) *Service {
-	return &Service{queries: expensetypesdb.New(db)}
+	return &Service{db: db, queries: expensetypesdb.New(db)}
 }
 
 func (s *Service) RegisterRoutes(api huma.API, authn *auth.Service) {
 	httpserver.Register(api, huma.Operation{OperationID: "list-expense-types", Method: http.MethodGet, Path: "/api/expense-types"}, authn.SignedIn(), s.list)
 	httpserver.Register(api, huma.Operation{OperationID: "create-expense-type", Method: http.MethodPost, Path: "/api/expense-types"}, authn.Finance(), s.create)
 	httpserver.Register(api, huma.Operation{OperationID: "update-expense-type", Method: http.MethodPut, Path: "/api/expense-types/{id}"}, authn.Finance(), s.update)
+	httpserver.Register(api, huma.Operation{OperationID: "delete-expense-type", Method: http.MethodDelete, Path: "/api/expense-types/{id}"}, authn.Finance(), s.delete)
 }
 
 // Get loads a type by ID
@@ -52,14 +59,14 @@ func (s *Service) Get(ctx context.Context, id string) (ExpenseType, error) {
 }
 
 // List returns every type, with the ones the user has most expenses of first
-func (s *Service) List(ctx context.Context, userID string) ([]ExpenseType, error) {
+func (s *Service) List(ctx context.Context, userID string) ([]ListedExpenseType, error) {
 	rows, err := s.queries.ListExpenseTypes(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list expense types: %w", err)
 	}
-	types := make([]ExpenseType, len(rows))
-	for i, t := range rows {
-		types[i] = ExpenseType(t)
+	types := make([]ListedExpenseType, len(rows))
+	for i, r := range rows {
+		types[i] = ListedExpenseType{ExpenseType: ExpenseType(r.ExpenseType), Used: r.Used}
 	}
 	return types, nil
 }
@@ -71,12 +78,12 @@ type ExpenseTypeInput struct {
 
 type output struct{ Body ExpenseType }
 
-func (s *Service) list(ctx context.Context, _ *struct{}) (*struct{ Body []ExpenseType }, error) {
+func (s *Service) list(ctx context.Context, _ *struct{}) (*struct{ Body []ListedExpenseType }, error) {
 	types, err := s.List(ctx, auth.From(ctx).UserID)
 	if err != nil {
 		return nil, err
 	}
-	return &struct{ Body []ExpenseType }{types}, nil
+	return &struct{ Body []ListedExpenseType }{types}, nil
 }
 
 func (s *Service) create(ctx context.Context, in *struct{ Body ExpenseTypeInput }) (*output, error) {
@@ -103,4 +110,36 @@ func (s *Service) update(ctx context.Context, in *struct {
 		return nil, fmt.Errorf("failed to update expense type: %w", err)
 	}
 	return &output{ExpenseType(t)}, nil
+}
+
+func (s *Service) delete(ctx context.Context, in *struct {
+	ID     string `path:"id"`
+	MoveTo string `query:"moveTo" doc:"The type that takes over the expenses, which must have the same unit and is only needed if there are any"`
+}) (*struct{}, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	queries := s.queries.WithTx(tx)
+
+	// The database refuses to leave expenses without a type, so the deletion fails while any still use it
+	var deleted int64
+	err = queries.MoveExpenses(ctx, expensetypesdb.MoveExpensesParams{ID: in.ID, MoveTo: in.MoveTo, Now: database.Now()})
+	if err == nil {
+		deleted, err = queries.DeleteExpenseType(ctx, in.ID)
+	}
+	if database.IsForeignKeyViolation(err) {
+		return nil, apperror.Conflict("Expenses use this type, so choose another one with the same unit to move them to")
+	} else if err != nil {
+		return nil, fmt.Errorf("failed to delete expense type: %w", err)
+	}
+	if deleted == 0 {
+		return nil, apperror.NotFound("Expense type")
+	}
+	err = tx.Commit()
+	if err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+	return nil, nil
 }

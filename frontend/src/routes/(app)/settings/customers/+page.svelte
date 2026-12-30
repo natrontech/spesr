@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
-	import { api, call, type Customer } from '#lib/api/index.ts';
+	import { api, call, type ListedCustomer } from '#lib/api/index.ts';
 	import { connectBexio } from '#lib/bexio.ts';
 	import BexioLogo from '#lib/components/bexio-logo.svelte';
 	import EmptyState from '#lib/components/empty-state.svelte';
@@ -18,8 +18,12 @@
 	let { data }: PageProps = $props();
 
 	let search = $state('');
-	// null adds a customer
-	let editing = $state.raw<Customer | null>();
+	let open = $state(false);
+	// Closing leaves these as they are, since the dialog still shows them while it fades out
+	let editing = $state.raw<ListedCustomer>();
+	let name = $state('');
+	// The customer whose bexio badge blinks
+	let blinking = $state<string>();
 
 	const customers = $derived(
 		data.customers.filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -36,8 +40,15 @@
 	const connect = () =>
 		connectBexio().catch((error) => showError('Failed to connect bexio', error));
 
-	async function save(name: string) {
-		const body = { name };
+	// Without a customer, the dialog adds one
+	function openDialog(customer?: ListedCustomer) {
+		editing = customer;
+		name = customer?.name ?? '';
+		open = true;
+	}
+
+	async function save() {
+		const body = { name: name.trim() };
 		await call(
 			editing
 				? api.PUT('/api/customers/{id}', { params: { path: { id: editing.id } }, body })
@@ -45,12 +56,28 @@
 		);
 		await refreshAll();
 	}
+
+	async function remove(moveTo?: string) {
+		await call(
+			api.DELETE('/api/customers/{id}', {
+				params: { path: { id: editing!.id }, query: { moveTo } }
+			})
+		);
+		await refreshAll();
+		open = false;
+	}
 </script>
 
-{#snippet nameCell({ name, fromBexio }: Customer)}
+{#snippet nameCell({ id, name, fromBexio }: ListedCustomer)}
 	{#if fromBexio}
 		<span class="text-fg font-medium">{name}</span>
-		<span class="text-caption ms-2 rounded-xs bg-[#0d407e] text-[#81dd01] px-1.5 py-0.5">
+		<span
+			class={[
+				'text-caption ms-2 rounded-xs bg-[#0d407e] text-[#81dd01] px-1.5 py-0.5',
+				blinking === id && 'animate-[pulse_700ms_ease-in-out_2]'
+			]}
+			onanimationend={() => (blinking = undefined)}
+		>
 			bexio
 		</span>
 	{:else}
@@ -100,7 +127,7 @@
 				<span class="max-sm:sr-only">Connect bexio</span>
 			</Button>
 		{/if}
-		<Button class={phoneIcon} onclick={() => (editing = null)}>
+		<Button class={phoneIcon} onclick={() => openDialog()}>
 			<PlusIcon />
 			<span class="max-sm:sr-only">Add customer</span>
 		</Button>
@@ -110,8 +137,9 @@
 			columns={[{ label: 'Name', value: ({ name }) => name, cell: nameCell }]}
 			rows={customers}
 			onRowClick={(customer) => {
-				// The next sync would undo a new name
-				if (!customer.fromBexio) editing = customer;
+				// The next sync would undo a new name, so the badge points out where the customer comes from instead
+				if (customer.fromBexio) blinking = customer.id;
+				else openDialog(customer);
 			}}
 		/>
 	{:else}
@@ -124,8 +152,16 @@
 </div>
 
 <NameDialog
-	bind:open={() => editing !== undefined, (open) => !open && (editing = undefined)}
+	bind:open
 	title={editing ? 'Rename customer' : 'Add customer'}
-	name={editing?.name}
+	bind:name
 	onsave={save}
+	deletion={editing && data.user.finance
+		? {
+				noun: 'customer',
+				used: editing.used,
+				replacements: data.customers.filter(({ id }) => id !== editing?.id),
+				ondelete: remove
+			}
+		: undefined}
 />

@@ -4,6 +4,8 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+packageExtensionsChecksum: sha256-hHhqD1DONbN5mTxBeEa1XOP3KiMDi/oNKHT1g18F8Z4=
+
 importers:
 
   .: {}
@@ -88,6 +90,9 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      thinking-orbs:
+        specifier: ^0.3.2
+        version: 0.3.2
       tw-animate-css:
         specifier: ^1.5.0
         version: 1.5.0
@@ -1395,6 +1400,14 @@ packages:
   tapable@2.3.6:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
+
+  thinking-orbs@0.3.2:
+    resolution: {integrity: sha512-QZFeBaPEzqhjiZoXy961EvDgaXk2WgXacF3Rbz+Sj5IfzDzBvTC86vdREUHniBffYibJFKSwbfllxLUdI/Xv6g==}
+    peerDependencies:
+      react: '>=18.0.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   tinybench@6.2.6:
     resolution: {integrity: sha512-0VTuwLCnhglnPcrN1N4QAE2OIjYP25YJy6/o5YEYG6I9vrJ+z60WX4tLgozOyxo4M5P0XwLO/SnwPfH+mlR/Yg==}
@@ -2709,6 +2722,8 @@ snapshots:
   tailwindcss@4.3.5: {}
 
   tapable@2.3.6: {}
+
+  thinking-orbs@0.3.2: {}
 
   tinybench@6.2.6: {}
 

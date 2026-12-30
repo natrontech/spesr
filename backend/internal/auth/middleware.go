@@ -17,7 +17,7 @@ type Principal struct {
 	Email  string
 	// ObjectID is the user's ID in Entra
 	ObjectID string
-	// Finance lets the user read and export everyone's expenses, manage the expense types and connect bexio
+	// Finance lets the user read and export everyone's expenses, manage the expense types, delete customers and connect bexio
 	Finance bool
 }
 

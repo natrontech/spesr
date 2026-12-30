@@ -106,7 +106,7 @@ type answer struct {
 	Description *string  `json:"description"`
 }
 
-func (s *Service) suggest(ctx context.Context, contentType string, file []byte, types []expensetypes.ExpenseType) (Suggestion, error) {
+func (s *Service) suggest(ctx context.Context, contentType string, file []byte, types []expensetypes.ListedExpenseType) (Suggestion, error) {
 	// A receipt is always about money, so the model never gets to pick a type counted in kilometres
 	typeIDs := map[string]string{}
 	names := []string{}
@@ -146,10 +146,11 @@ func (a answer) suggestion(typeIDs map[string]string) Suggestion {
 		return s
 	}
 	if a.Date != nil {
-		date, err := time.Parse(time.DateOnly, *a.Date)
+		// Models copy a date like 10.11 the way it is printed, which would swap the day and month if they had to answer with YYYY-MM-DD
+		date, err := time.Parse("2.1.2006", *a.Date)
 		// Receipts aren't from the future, and a day of slack covers time zones ahead of the server's
 		if err == nil && date.Before(time.Now().AddDate(0, 0, 1)) {
-			s.Date = a.Date
+			s.Date = new(date.Format(time.DateOnly))
 		}
 	}
 	if a.Amount != nil && *a.Amount > 0 {
@@ -180,7 +181,7 @@ func prompt() string {
 	return `Read this receipt for an expense report and answer with these fields. Use null for everything the receipt doesn't clearly show, and never guess.
 
 - is_receipt: whether the file itself is proof of a purchase, like a receipt, an invoice, a ticket or an order confirmation. It is false for anything else, such as a screenshot of an app or a photo of something, even if amounts or dates appear in it. If it is false, use null for all other fields.
-- date: the day of the purchase, or the invoice date of an invoice, as YYYY-MM-DD. Dates are usually day first, but month first on receipts from the US. Today is ` + time.Now().Format(time.DateOnly) + `.
+- date: the day of the purchase, or the invoice date of an invoice, as DD.MM.YYYY. Dates are usually day first, but month first on receipts from the US. Today is ` + time.Now().Format(time.DateOnly) + `. If a ticket shows no purchase date, use the first day of travel, and take the year from elsewhere on the ticket if it is printed separately. Never use a date of birth, which tickets often print next to the passenger's name.
 - amount: the total that was paid, including taxes and tip.
 - currency: the ISO 4217 code of that total. Use CHF for "Fr." and "SFr.", and tell currencies that share a symbol like "$" apart by the merchant's country.
 - expense_type: the type that fits what was bought best.

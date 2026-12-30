@@ -49,7 +49,7 @@ Add `_FILE` to a name to read the value from a file, such as `AI_API_KEY_FILE=/r
 
 3. Let someone with the finance role open **Settings** > **Customers** and connect bexio, with a bexio account that can see the contacts.
 
-Spesr then syncs the customers on every start and every 24 hours, and only reads contacts. They are labelled in the settings and can only be renamed in bexio, while people can still add other customers in Spesr. A customer somebody added is taken over once a contact has the same name, and one whose contact leaves the group stays without the label.
+Spesr then syncs the customers on every start and every 24 hours, and only reads contacts. They are labelled in the settings and can only be renamed in bexio, while people can still add other customers in Spesr. A customer somebody added is taken over once a contact has the same name, and one whose contact leaves the group stays without the label. Finance can delete customers without the label, and moves their expenses to another customer.
 
 ### Kubernetes
 
@@ -64,7 +64,7 @@ helm install spesr oci://ghcr.io/natrontech/charts/spesr --values values.yaml
 1. Register a **single-page application** with the redirect URI `https://<your host>/auth/callback`.
 2. Set `requestedAccessTokenVersion` to `2` in the manifest.
 3. Expose an API with the Application ID URI `api://<client ID>` and the scope `access_as_user`.
-4. Add the app role `Spesr.Finance` for users and assign it to the people who export everybody's expenses, manage the expense types and connect bexio.
+4. Add the app role `Spesr.Finance` for users and assign it to the people who export everybody's expenses, manage the expense types, delete customers and connect bexio.
 5. Set **Assignment required** to **Yes** in the properties of the enterprise application, and assign the people or groups who use Spesr. Otherwise everyone in the tenant can sign in, including guests.
 6. Grant admin consent for the delegated Microsoft Graph permission `ProfilePhoto.Read.All`, which Spesr shows the profile pictures with. Without it, people see their initials.
 
