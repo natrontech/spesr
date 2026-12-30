@@ -9,5 +9,12 @@ peerDependencyRules:
     # runed, under bits-ui, works with SvelteKit 3 but still declares a peer range of ^2
     runed>@sveltejs/kit: '3'
 
+packageExtensions:
+  # The engine of thinking-orbs that draws the orb runs without React, so nothing needs to install it
+  thinking-orbs:
+    peerDependenciesMeta:
+      react:
+        optional: true
+
 onlyBuiltDependencies:
   - esbuild

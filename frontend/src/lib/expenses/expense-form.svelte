@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { blur } from 'svelte/transition';
 	import {
 		api,
 		call,
@@ -10,6 +11,7 @@
 		type Rates,
 		type Suggestion
 	} from '#lib/api/index.ts';
+	import ThinkingOrb from '#lib/components/thinking-orb.svelte';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import { DatePicker } from '#lib/components/ui/date-picker/index.ts';
 	import * as Field from '#lib/components/ui/field/index.ts';
@@ -25,7 +27,6 @@
 	import { morph } from '#lib/utils/morph.ts';
 	import { showError } from '#lib/utils/notifications.ts';
 	import { getLocalTimeZone, startOfMonth, today } from '@internationalized/date';
-	import SparklesIcon from '@lucide/svelte/icons/sparkles';
 	import { amountText, isSixSeven, parseAmount, toChf } from './amounts.ts';
 	import { currencies } from './currencies.ts';
 	import SixSeven from './six-seven.svelte';
@@ -312,13 +313,25 @@
 		<Sheet.Header>
 			<Sheet.Title>{initial ? 'Edit expense' : 'Add expense'}</Sheet.Title>
 			<Sheet.Description aria-live="polite">
-				{#if reading}
-					<span class="animate-shimmer">Reading the receipt…</span>
-				{:else if unreadable}
+				{#if unreadable}
 					The receipt couldn’t be read, so please fill in the form yourself.
-				{:else if fromReceipt.size}
-					<SparklesIcon class="me-0.5 inline size-3" />
-					Filled in from the receipt, please check.
+				{:else if reading || fromReceipt.size}
+					<!-- The orb is taller than the text, and the negative margin keeps the header from growing with it -->
+					<span class="-my-px flex items-center gap-1.5">
+						<ThinkingOrb paused={!reading} />
+						<!-- Both texts share one place, so one dissolves into the other -->
+						<span class="grid *:[grid-area:1/1]">
+							{#if reading}
+								<span class="animate-shimmer" out:blur={{ amount: 3, duration: 250 }}>
+									Reading the receipt…
+								</span>
+							{:else}
+								<span in:blur={{ amount: 3, duration: 400 }}>
+									Filled in from the receipt, please check.
+								</span>
+							{/if}
+						</span>
+					</span>
 				{:else}
 					Fill in what you paid and who it was for.
 				{/if}
