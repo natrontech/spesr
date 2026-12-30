@@ -1,8 +1,15 @@
-.cache
 .local
-.npm
 .env
-.ash_history
-/docker-compose.override.yml
-venv/
 .DS_Store
+node_modules
+
+# The database and receipts of the PocketBase version
+/pb/pb_data
+
+# Development data and build output
+/backend/data
+/backend/spesr
+/backend/frontend/dist/*
+!/backend/frontend/dist/.gitkeep
+/tests/test-results
+/tests/playwright-report

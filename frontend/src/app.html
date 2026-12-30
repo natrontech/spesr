@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!-- theme.js switches it to the dark color -->
+		<meta name="theme-color" content="#fefefe" />
+		<title>Spesr</title>
+		<!-- The SVG follows the system appearance, the ICO is for browsers without SVG favicons -->
+		<!-- Without sizes, Chrome prefers the ICO -->
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.json" />
+		<!-- A file of its own, since the Content Security Policy blocks inline scripts -->
+		<script src="/theme.js"></script>
+		<style>
+			/* Shown until the app mounts into #app, then fades out */
+			.splash {
+				position: fixed;
+				inset: 0;
+				display: grid;
+				place-items: center;
+				background: #fefefe;
+				color: #0a0a0a;
+			}
+			.dark .splash {
+				background: #0d0d0d;
+				color: #ededed;
+			}
+			#app:has(> :not(script)) + .splash {
+				opacity: 0;
+				visibility: hidden;
+				pointer-events: none;
+				transition:
+					opacity 0.4s ease-out,
+					visibility 0s 0.4s;
+			}
+			.splash svg {
+				width: 4rem;
+				height: 4rem;
+				animation: splash-in 0.3s 0.2s both;
+			}
+			.splash g {
+				animation: splash-pulse 2s 0.5s ease-in-out infinite;
+			}
+			@keyframes splash-in {
+				from {
+					opacity: 0;
+				}
+			}
+			@keyframes splash-pulse {
+				50% {
+					opacity: 0.35;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.splash * {
+					animation: none !important;
+				}
+			}
+		</style>
+		%sveltekit.head%
+	</head>
+
+	<body data-sveltekit-preload-data="hover">
+		<div id="app" style="display: contents">%sveltekit.body%</div>
+		<div class="splash" role="status" aria-label="Spesr">
+			<svg
+				viewBox="0 0 800 800"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			>
+				<path
+					stroke-width="66"
+					d="M100 267V100H267M533 100H700V267M700 533V700H533M267 700H100V533"
+				/>
+				<g stroke-width="54">
+					<path d="M221 209H400V332L316 416V591H221Z" />
+					<path d="M579 591H400V468L484 384V209H579Z" />
+				</g>
+			</svg>
+		</div>
+	</body>
+</html>

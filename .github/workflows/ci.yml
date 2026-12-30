@@ -9,84 +9,74 @@ permissions:
   contents: read
 
 jobs:
-  go-build:
-    name: Pocketbase Build
+  backend:
+    name: Backend
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: pb
-
+        working-directory: backend
     steps:
-      - name: Check out code into the Go module directory
-        uses: actions/checkout@v7.0.1
-
-      - name: Set up Go
-        uses: actions/setup-go@v7.1.0
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
-          go-version-file: pb/go.mod
-          cache-dependency-path: pb/go.sum
-
-      - name: Get dependencies
-        run: |
-          go mod download
-          go mod verify
-
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      # Some tests cut PDFs and turn them into pictures
+      - name: Install Poppler
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Vet
+        run: go vet ./...
       - name: Test
-        run: |
-          go test -v ./...
+        run: go test ./...
 
-      - name: Build
-        run: |
-          go build -v ./...
-
-  ui-lint:
-    name: Frontend Lint
+  frontend:
+    name: Frontend
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: sk
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 26
+          node-version: 24
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
-      - name: Lint
-        run: npm run lint
-
-  ui-check:
-    name: Frontend Check
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: sk
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 26
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: corepack enable && pnpm install --frozen-lockfile
       - name: Check
-        run: npm run check
+        run: pnpm check
+      - name: Lint
+        run: pnpm lint
+      - name: Test
+        run: pnpm test
 
-  ui-build:
-    name: Frontend Build and Browser Tests
+  chart:
+    name: Helm Chart
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: sk
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.3
+      - name: Lint
+        run: helm lint charts/spesr --strict --values charts/spesr/ci/values.yaml
+
+  browser-tests:
+    name: Browser Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 26
+          node-version: 24
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
-      - name: Build
-        run: npm run build
-      - name: Install browser
-        run: npx playwright install --with-deps chromium
+        run: corepack enable && pnpm install --frozen-lockfile
+      - name: Install browsers
+        run: pnpm --filter spesr-tests exec playwright install --with-deps chromium webkit
       - name: Test
-        run: npm run test:e2e
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: tests/playwright-report

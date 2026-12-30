@@ -1,0 +1,13 @@
+packages:
+  - frontend
+  - tests
+
+peerDependencyRules:
+  allowedVersions:
+    # openapi-typescript works with TypeScript 6 but still declares a peer range of ^5
+    openapi-typescript>typescript: '6'
+    # runed, under bits-ui, works with SvelteKit 3 but still declares a peer range of ^2
+    runed>@sveltejs/kit: '3'
+
+onlyBuiltDependencies:
+  - esbuild

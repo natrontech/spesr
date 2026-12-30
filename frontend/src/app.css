@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import './lib/styles/styles.css';
+
+/* The shadcn-svelte names that some components still use, mapped onto the design tokens */
+@theme inline {
+	--color-background: var(--canvas);
+	--color-popover: var(--surface-raised);
+	--color-muted: var(--fill-muted);
+	--color-muted-foreground: var(--fg-muted);
+	--color-input: var(--border);
+}

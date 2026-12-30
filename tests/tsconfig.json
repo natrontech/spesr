@@ -1,0 +1,12 @@
+{
+	"compilerOptions": {
+		"lib": ["ES2023", "DOM"],
+		"module": "nodenext",
+		"target": "es2023",
+		"strict": true,
+		"skipLibCheck": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"types": ["node"]
+	}
+}

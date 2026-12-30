@@ -1,0 +1,17 @@
+{
+	"name": "spesr-tests",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "tsc",
+		"lint": "prettier --check . ../dev",
+		"test": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.58.0",
+		"@types/node": "^24.0.0",
+		"fflate": "^0.8.2",
+		"prettier": "^3.10.3",
+		"typescript": "^6.0.3"
+	}
+}
