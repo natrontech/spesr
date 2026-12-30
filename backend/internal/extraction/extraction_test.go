@@ -25,10 +25,10 @@ var types = []expensetypes.ListedExpenseType{
 	{ExpenseType: expensetypes.ExpenseType{ID: "km", Name: "Kilometre", Unit: "km"}},
 }
 
-const goodAnswer = `{"is_receipt":true,"date":"2026-07-01","amount":45.9,"currency":"EUR","expense_type":"Meals","description":"Lunch"}`
+const goodAnswer = `{"is_receipt":true,"date":"01.07.2026","amount":45.9,"currency":"EUR","expense_type":"Meals","description":"Lunch"}`
 
 func TestSuggestionDropsWhatMakesNoSense(t *testing.T) {
-	tomorrow := time.Now().AddDate(0, 0, 3).Format(time.DateOnly)
+	tomorrow := time.Now().AddDate(0, 0, 3).Format("02.01.2006")
 	tests := map[string]struct {
 		answer string
 		want   Suggestion
@@ -44,7 +44,7 @@ func TestSuggestionDropsWhatMakesNoSense(t *testing.T) {
 		"rounds":        {`{"amount":19.99}`, Suggestion{Amount: new(int64(1999))}},
 		"blank details": {`{"description":" "}`, Suggestion{}},
 		"null as text":  {`{"description":"null"}`, Suggestion{}},
-		"no receipt":    {`{"is_receipt":false,"date":"2020-01-29","amount":42.5,"currency":"CHF","expense_type":"Meals","description":"Lunch"}`, Suggestion{}},
+		"no receipt":    {`{"is_receipt":false,"date":"29.01.2020","amount":42.5,"currency":"CHF","expense_type":"Meals","description":"Lunch"}`, Suggestion{}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -97,7 +97,7 @@ func TestProviders(t *testing.T) {
 			assert.Contains(t, request, `"properties":{"is_receipt"`, "the model has to decide this before it reads any values")
 			assert.NotContains(t, request, "Kilometre", "a receipt is never about kilometres")
 
-			_, err = suggest(p.cutOff, `{"date":"2026-07-01","am`)
+			_, err = suggest(p.cutOff, `{"date":"01.07.2026","am`)
 			assert.Error(t, err)
 			_, err = suggest(p.finished, "I can't read this")
 			assert.Error(t, err)

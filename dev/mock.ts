@@ -94,7 +94,7 @@ async function readReceipt(schema: any) {
   const types: string[] = schema.properties.expense_type.anyOf[0].enum;
   return JSON.stringify({
     is_receipt: true,
-    date: new Date().toISOString().slice(0, 10),
+    date: new Date().toLocaleDateString("de-CH"),
     amount: 42.5,
     currency: "EUR",
     expense_type:
