@@ -18,8 +18,13 @@ config:
     baseUrl: ""
     # AI_MODEL, required for openai
     model: ""
+  bexio:
+    # BEXIO_CLIENT_ID, which needs BEXIO_CLIENT_SECRET in existingSecret; empty turns off syncing customers from bexio
+    clientId: ""
+    # BEXIO_CONTACT_GROUP_ID, required with clientId
+    contactGroupId: ""
 
-# A Secret whose keys become environment variables, such as AI_API_KEY
+# A Secret whose keys become environment variables, such as AI_API_KEY and BEXIO_CLIENT_SECRET
 existingSecret: ""
 
 # The volume of the database and the receipts, which stays when the chart is uninstalled

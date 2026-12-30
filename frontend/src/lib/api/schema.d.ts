@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+	'/api/bexio': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get: operations['get-bexio'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/bexio/connection': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put: operations['connect-bexio'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/bexio/sign-in': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post: operations['start-bexio-sign-in'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/config': {
 		parameters: {
 			query?: never;
@@ -232,6 +280,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
+		BexioSignIn: {
+			/** @description Where to sign in to bexio */
+			url: string;
+			/** @description The PKCE verifier, which the browser keeps until bexio sends it back */
+			verifier: string;
+		};
+		BexioStatus: {
+			/** @description Whether Spesr is set up to sync customers from bexio */
+			enabled: boolean;
+			/**
+			 * Format: date-time
+			 * @description When the customers were last synced, which is missing while bexio isn't connected
+			 */
+			syncedAt?: string;
+		};
 		Body: {
 			code: string;
 			fields?: components['schemas']['FieldError'][];
@@ -248,12 +311,17 @@ export interface components {
 			/** @description The scopes to request, which get a token for this API */
 			scope: string;
 		};
+		'Connect-bexioRequest': {
+			code: string;
+			redirectUri: string;
+			verifier: string;
+		};
 		CreatedOutputBody: {
 			id: string;
 		};
 		CurrentUser: {
 			email: string;
-			/** @description Whether the user sees everyone's expenses and manages the expense types */
+			/** @description Whether the user sees everyone's expenses, manages the expense types and connects bexio */
 			finance: boolean;
 			id: string;
 			name: string;
@@ -261,6 +329,8 @@ export interface components {
 			objectId: string;
 		};
 		Customer: {
+			/** @description Whether the name comes from bexio, so the next sync would undo another one */
+			fromBexio: boolean;
 			id: string;
 			name: string;
 		};
@@ -365,6 +435,9 @@ export interface components {
 			id: string;
 			name: string;
 		};
+		'Start-bexio-sign-inRequest': {
+			redirectUri: string;
+		};
 		Suggestion: {
 			/**
 			 * Format: int64
@@ -394,6 +467,99 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+	'get-bexio': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BexioStatus'];
+				};
+			};
+			/** @description Error */
+			default: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Body'];
+				};
+			};
+		};
+	};
+	'connect-bexio': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['Connect-bexioRequest'];
+			};
+		};
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Error */
+			default: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Body'];
+				};
+			};
+		};
+	};
+	'start-bexio-sign-in': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['Start-bexio-sign-inRequest'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['BexioSignIn'];
+				};
+			};
+			/** @description Error */
+			default: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Body'];
+				};
+			};
+		};
+	};
 	'get-config': {
 		parameters: {
 			query?: never;

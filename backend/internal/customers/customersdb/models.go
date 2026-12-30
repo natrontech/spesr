@@ -4,9 +4,16 @@
 
 package customersdb
 
+type BexioConnection struct {
+	ID           int64
+	RefreshToken string
+	SyncedAt     int64
+}
+
 type Customer struct {
-	ID   string
-	Name string
+	ID      string
+	Name    string
+	BexioID *int64
 }
 
 type Expense struct {

@@ -24,6 +24,7 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"github.com/natrontech/spesr/backend/internal/config"
+	"github.com/natrontech/spesr/backend/internal/customers"
 	"github.com/natrontech/spesr/backend/internal/database"
 	"github.com/natrontech/spesr/backend/internal/receipts"
 	"github.com/natrontech/spesr/backend/internal/testutil"
@@ -67,7 +68,8 @@ func newServer(t *testing.T) *server {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = db.Close() })
 	s.db = db
-	s.api, s.handler = newRouter(&config.Config{EntraTenantID: testTenant, EntraClientID: testClient, EntraAuthority: s.issuer}, db, receipts.New(db, dir))
+	cfg := &config.Config{EntraTenantID: testTenant, EntraClientID: testClient, EntraAuthority: s.issuer}
+	s.api, s.handler = newRouter(cfg, db, receipts.New(db, dir), customers.New(cfg, db))
 	return s
 }
 
@@ -170,7 +172,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"get-current-user", "list-customers", "create-customer", "update-customer", "list-expense-types", "create-receipt", "get-receipt-file", "extract-receipt",
 		"list-expenses", "create-expense", "update-expense", "delete-expense", "get-rates", "export-expenses",
 	}
-	finance := []string{"list-users", "create-expense-type", "update-expense-type"}
+	finance := []string{"list-users", "create-expense-type", "update-expense-type", "get-bexio", "start-bexio-sign-in", "connect-bexio"}
 
 	seen := []string{}
 	for path, item := range s.api.OpenAPI().Paths {

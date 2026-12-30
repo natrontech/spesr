@@ -22,6 +22,11 @@ services:
       AI_PROVIDER: anthropic
       AI_BASE_URL: http://localhost:9100/anthropic
       AI_API_KEY: mock
+      BEXIO_CLIENT_ID: spesr-dev
+      BEXIO_CLIENT_SECRET: mock
+      BEXIO_CONTACT_GROUP_ID: 2
+      BEXIO_AUTHORITY: http://localhost:9100/bexio
+      BEXIO_URL: http://localhost:9100/bexio
       RATES_URL: http://localhost:9100/rates
     volumes:
       - data:/data

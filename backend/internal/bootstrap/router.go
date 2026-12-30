@@ -26,11 +26,11 @@ import (
 // OpenAPI returns the spec of the API, for generating the frontend's types
 func OpenAPI() *huma.OpenAPI {
 	// Registering routes reads neither the configuration nor the database
-	api, _ := newRouter(&config.Config{}, nil, nil)
+	api, _ := newRouter(&config.Config{}, nil, nil, nil)
 	return api.OpenAPI()
 }
 
-func newRouter(cfg *config.Config, db *sql.DB, receiptService *receipts.Service) (huma.API, http.Handler) {
+func newRouter(cfg *config.Config, db *sql.DB, receiptService *receipts.Service, customerService *customers.Service) (huma.API, http.Handler) {
 	mux := http.NewServeMux()
 	api := httpserver.NewAPI(mux)
 
@@ -38,7 +38,7 @@ func newRouter(cfg *config.Config, db *sql.DB, receiptService *receipts.Service)
 	types := expensetypes.New(db)
 	expenseService := expenses.New(db, types)
 	authn.RegisterRoutes(api)
-	customers.New(db).RegisterRoutes(api, authn)
+	customerService.RegisterRoutes(api, authn)
 	types.RegisterRoutes(api, authn)
 	receiptService.RegisterRoutes(api, authn)
 	expenseService.RegisterRoutes(api, authn)
