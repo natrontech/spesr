@@ -22,6 +22,7 @@
 	import ReceiptPicker from '#lib/receipts/receipt-picker.svelte';
 	import ReceiptPreview from '#lib/receipts/receipt-preview.svelte';
 	import { formatDay, formatMoney } from '#lib/utils/format.ts';
+	import { morph } from '#lib/utils/morph.ts';
 	import { showError } from '#lib/utils/notifications.ts';
 	import { getLocalTimeZone, startOfMonth, today } from '@internationalized/date';
 	import SparklesIcon from '@lucide/svelte/icons/sparkles';
@@ -99,11 +100,13 @@
 		}
 
 		// The form shows right away, while the receipt is still on its way
-		started = true;
-		reading = false;
-		unreadable = false;
-		receipt = { file };
-		const current = receipt;
+		const current = { file };
+		await morph(() => {
+			started = true;
+			reading = false;
+			unreadable = false;
+			receipt = current;
+		});
 		let id: string;
 		try {
 			const created = await call(
@@ -117,7 +120,7 @@
 			);
 			id = created.id;
 		} catch (error) {
-			if (receipt === current) receipt = undefined;
+			if (receipt === current) removeReceipt();
 			showError('Failed to upload the receipt', error);
 			return;
 		}
@@ -160,14 +163,18 @@
 	}
 
 	function continueWithout() {
-		started = true;
-		draft.date = today(getLocalTimeZone()).toString();
+		morph(() => {
+			started = true;
+			draft.date = today(getLocalTimeZone()).toString();
+		});
 	}
 
 	function removeReceipt() {
-		receipt = undefined;
-		reading = false;
-		unreadable = false;
+		morph(() => {
+			receipt = undefined;
+			reading = false;
+			unreadable = false;
+		});
 	}
 
 	const distance = $derived(types.find((type) => type.id === draft.typeId)?.unit === 'km');
@@ -265,16 +272,10 @@
 	}
 </script>
 
-{#snippet note(name: keyof typeof errors | 'description' | 'currency')}
-	{const error = $derived(name in errors && errors[name as keyof typeof errors])}
+{#snippet problem(name: keyof typeof errors)}
 	<!-- A receipt from a past month shows its error right away, before the person fills in the rest -->
-	{#if error && (submitted || fromReceipt.has(name))}
-		<Field.Error>{error}</Field.Error>
-	{:else if fromReceipt.has(name)}
-		<Field.Description class="flex items-center gap-1.5">
-			<SparklesIcon class="size-3" />
-			From the receipt, please check
-		</Field.Description>
+	{#if errors[name] && (submitted || fromReceipt.has(name))}
+		<Field.Error>{errors[name]}</Field.Error>
 	{/if}
 {/snippet}
 
@@ -291,7 +292,10 @@
 		data-start
 		class="flex min-h-0 flex-1 flex-col gap-3 px-6 pt-2 pb-[calc(--spacing(6)+env(safe-area-inset-bottom))]"
 	>
-		<ReceiptPicker onpick={attach} class="max-sm:h-32 sm:min-h-0 sm:flex-1 sm:flex-col" />
+		<ReceiptPicker
+			onpick={attach}
+			class="[view-transition-name:receipt] max-sm:h-32 sm:min-h-0 sm:flex-1 sm:flex-col"
+		/>
 		<Button variant="ghost" onclick={continueWithout}>Continue without receipt</Button>
 	</div>
 {:else}
@@ -313,7 +317,8 @@
 				{:else if unreadable}
 					The receipt couldn’t be read, so please fill in the form yourself.
 				{:else if fromReceipt.size}
-					Check what the receipt says and add the customer.
+					<SparklesIcon class="me-0.5 inline size-3" />
+					Filled in from the receipt, please check.
 				{:else}
 					Fill in what you paid and who it was for.
 				{/if}
@@ -323,36 +328,32 @@
 			<div class={['flex min-h-0 w-full flex-1 flex-col', receipt && 'lg:max-w-md']}>
 				<Sheet.Body>
 					<Field.Group>
-						<div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-4">
-							<Field.Field>
-								<Field.Label for="amount">
-									{distance ? 'Distance in km' : 'Amount'}
-								</Field.Label>
+						<Field.Field>
+							<Field.Label for="amount">
+								{distance ? 'Distance in km' : 'Amount'}
+							</Field.Label>
+							<!-- The amount and its currency look like one field, and the focused half shows its whole border -->
+							<div class="flex *:focus-visible:z-10">
 								<Input
 									id="amount"
 									inputmode="decimal"
 									autocomplete="off"
 									placeholder="0.00"
+									class={['relative', !distance && 'rounded-e-none']}
 									aria-invalid={submitted && !!errors.amount}
 									bind:value={() => draft.amount, (value) => edit('amount', value)}
 								/>
-							</Field.Field>
-							{#if !distance}
-								<Field.Field>
-									<Field.Label for="currency">Currency</Field.Label>
+								{#if !distance}
 									<SearchableSelect
-										id="currency"
+										aria-label="Currency"
 										items={currencies}
+										class="border-s-border text-fg-muted relative -ms-px w-24 shrink-0 rounded-s-none"
 										bind:value={() => draft.currency, (value) => edit('currency', value)}
 									/>
-								</Field.Field>
-							{/if}
-							<div class="col-span-2 -mt-2 empty:hidden">
-								{@render note('amount')}
-								<!-- One hint covers both fields, unless the person entered the amount and only the currency is from the receipt -->
-								{#if !fromReceipt.has('amount')}{@render note('currency')}{/if}
+								{/if}
 							</div>
-						</div>
+							{@render problem('amount')}
+						</Field.Field>
 
 						{#if foreign}
 							<Field.Field>
@@ -385,30 +386,32 @@
 										There is no exchange rate for this day, so enter the CHF amount yourself.
 									</Field.Description>
 								{/if}
-								{@render note('amountChf')}
+								{@render problem('amountChf')}
 							</Field.Field>
 						{/if}
 
-						<Field.Field>
-							<Field.Label for="date">Date</Field.Label>
-							<DatePicker
-								id="date"
-								min={firstDay}
-								bind:value={() => draft.date, (value) => edit('date', value)}
-							/>
-							{@render note('date')}
-						</Field.Field>
+						<div class="grid grid-cols-2 gap-4">
+							<Field.Field>
+								<Field.Label for="date">Date</Field.Label>
+								<DatePicker
+									id="date"
+									min={firstDay}
+									bind:value={() => draft.date, (value) => edit('date', value)}
+								/>
+								{@render problem('date')}
+							</Field.Field>
 
-						<Field.Field>
-							<Field.Label for="type">Expense type</Field.Label>
-							<SearchableSelect
-								id="type"
-								items={types.map(({ id, name }) => ({ value: id, label: name }))}
-								placeholder="Choose an expense type"
-								bind:value={() => draft.typeId, (value) => edit('typeId', value)}
-							/>
-							{@render note('typeId')}
-						</Field.Field>
+							<Field.Field>
+								<Field.Label for="type">Expense type</Field.Label>
+								<SearchableSelect
+									id="type"
+									items={types.map(({ id, name }) => ({ value: id, label: name }))}
+									placeholder="Choose a type"
+									bind:value={() => draft.typeId, (value) => edit('typeId', value)}
+								/>
+								{@render problem('typeId')}
+							</Field.Field>
+						</div>
 
 						<Field.Field>
 							<Field.Label for="customer">Customer</Field.Label>
@@ -419,7 +422,7 @@
 								oncreate={addCustomer}
 								bind:value={() => draft.customerId, (value) => edit('customerId', value)}
 							/>
-							{@render note('customerId')}
+							{@render problem('customerId')}
 						</Field.Field>
 
 						<Field.Field>
@@ -430,7 +433,6 @@
 								maxlength={2000}
 								bind:value={() => draft.description, (value) => edit('description', value)}
 							/>
-							{@render note('description')}
 						</Field.Field>
 
 						<Field.Field orientation="horizontal">
@@ -450,10 +452,17 @@
 			{#if receipt}
 				<div
 					data-receipt
-					class="flex min-h-0 flex-1 flex-col border-b max-lg:h-52 max-lg:flex-none lg:border-s lg:border-b-0"
+					class="flex min-h-0 flex-1 flex-col border-b [view-transition-name:receipt] max-lg:h-52 max-lg:flex-none lg:border-s lg:border-b-0"
 				>
 					{#if receipt.file}
-						{#key receipt.file}<ReceiptPreview file={receipt.file} />{/key}
+						{#key receipt.file}
+							<!-- The receipt only appears once the panel around it has almost stopped moving -->
+							<div
+								class="flex min-h-0 flex-1 flex-col transition-opacity delay-(--dur-base) duration-(--dur-slow) ease-out starting:opacity-0"
+							>
+								<ReceiptPreview file={receipt.file} />
+							</div>
+						{/key}
 					{/if}
 				</div>
 			{/if}

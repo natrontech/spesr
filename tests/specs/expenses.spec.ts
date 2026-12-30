@@ -21,7 +21,7 @@ test('fills in the form from a receipt and converts the amount to CHF', async ({
 	const form = await openForm(page);
 	await form.getByLabel('A photo or a PDF').setInputFiles(receipt);
 
-	await expect(form.getByText('From the receipt, please check')).toHaveCount(4);
+	await expect(form.getByText('Filled in from the receipt, please check.')).toBeVisible();
 	await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('42.50');
 	await expect(form.getByRole('combobox', { name: 'Currency' })).toHaveText(/EUR/);
 	await expect(form.getByRole('combobox', { name: 'Expense type' })).toHaveText('Meals');
@@ -48,7 +48,6 @@ test('keeps what the person entered while the receipt was read', async ({ page }
 
 	await expect(form.getByLabel('Description')).toHaveValue('Café Central, lunch');
 	await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('99');
-	await expect(form.getByText('From the receipt, please check')).toHaveCount(4);
 	await expect(form.getByLabel('Amount in CHF')).toHaveValue('93.06');
 
 	// The person's own CHF amount wins over the exchange rate as well
@@ -150,7 +149,7 @@ test('shows a PDF receipt', async ({ page }) => {
 	await form
 		.getByLabel('A photo or a PDF')
 		.setInputFiles({ name: 'invoice.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf) });
-	await expect(form.locator('canvas')).toBeVisible();
+	await expect(form.locator('[data-receipt] canvas')).toBeVisible();
 });
 
 test('focuses the search with the shortcut, but not behind a dialog', async ({ page }) => {

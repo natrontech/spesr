@@ -68,7 +68,7 @@
 	<!-- On phones the sheet is only as tall as the receipt picker until the form shows -->
 	<Sheet.Content
 		bind:ref={sheet}
-		class="max-sm:has-data-start:top-auto lg:has-data-receipt:[--sheet-w:1040px]"
+		class="[view-transition-name:sheet] *:data-[slot=sheet-close]:[view-transition-name:close] max-sm:has-data-start:top-auto lg:has-data-receipt:[--sheet-w:1040px]"
 		interactOutsideBehavior={opened?.editing ? 'ignore' : 'close'}
 		onOpenAutoFocus={(event) => {
 			// The first button of the details deletes the expense, and nobody should press that by accident
