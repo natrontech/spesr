@@ -6,7 +6,7 @@
 	// A4 at 96 dpi, the size a page has at 100%
 	const a4Width = (210 * 96) / 25.4;
 
-	// The width a page shows at, where 100% is A4's real size unless the viewer is narrower
+	// The width a page shows at, where 100% is A4's real size unless less than that fits the viewer
 	export function pageWidth(zoom: Zoom, fitWidth: number) {
 		return Math.floor(zoom === 'fit' ? fitWidth : Math.min(a4Width, fitWidth) * zoom);
 	}
@@ -28,7 +28,7 @@
 
 	let { zoom = $bindable(), fitWidth, class: className }: Props = $props();
 
-	// Fit width is a level like any other when stepping in or out
+	// Fit is a level like any other when stepping in or out
 	let level = $derived(zoom === 'fit' ? fitWidth / Math.min(a4Width, fitWidth) : zoom);
 </script>
 
@@ -54,7 +54,7 @@
 			<DropdownMenu.RadioGroup
 				bind:value={() => String(zoom), (value) => (zoom = value === 'fit' ? 'fit' : Number(value))}
 			>
-				<DropdownMenu.RadioItem value="fit">Fit width</DropdownMenu.RadioItem>
+				<DropdownMenu.RadioItem value="fit">Fit</DropdownMenu.RadioItem>
 				<DropdownMenu.Separator />
 				{#each zoomLevels as value (value)}
 					<DropdownMenu.RadioItem value={String(value)}>{value * 100}%</DropdownMenu.RadioItem>

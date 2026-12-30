@@ -12,6 +12,8 @@
 
 	let zoom = $state<Zoom>('fit');
 	let fitWidth = $state(0);
+	// The first page decides what fits, and until it is there the placeholder has the shape of A4
+	let ratio = $state(210 / 297);
 
 	let scroller = $state<HTMLDivElement>();
 	let pdf = $state.raw<PDFDocumentProxy>();
@@ -36,8 +38,11 @@
 				task = lib.getDocument({ url });
 				return task.promise;
 			})
-			.then((loaded) => {
+			.then(async (loaded) => {
 				if (!loaded || cancelled) return;
+				const { width, height } = (await loaded.getPage(1)).getViewport({ scale: 1 });
+				if (cancelled) return;
+				ratio = width / height;
 				pdf = loaded;
 			})
 			.catch((error) => {
@@ -106,7 +111,13 @@
 </script>
 
 <div class="relative flex min-h-0 flex-1 flex-col">
-	<PageViewer bind:zoom bind:fitWidth bind:scroller controls={canvases.length > 0 && !failed}>
+	<PageViewer
+		bind:zoom
+		bind:fitWidth
+		{ratio}
+		bind:scroller
+		controls={canvases.length > 0 && !failed}
+	>
 		{#each canvases as canvas (canvas)}
 			<div {@attach (node) => node.append(canvas)}></div>
 		{:else}

@@ -13,14 +13,18 @@
 
 	let zoom = $state<Zoom>('fit');
 	let fitWidth = $state(0);
+	let naturalWidth = $state(1);
+	let naturalHeight = $state(1);
 </script>
 
 {#if file.type === 'application/pdf'}
 	<PdfPreview {src} />
 {:else}
-	<PageViewer bind:zoom bind:fitWidth>
+	<PageViewer bind:zoom bind:fitWidth ratio={naturalWidth / naturalHeight}>
 		<img
 			{src}
+			bind:naturalWidth
+			bind:naturalHeight
 			alt="Receipt"
 			class="mx-auto block max-w-none shadow-sm"
 			style="width: {pageWidth(zoom, fitWidth)}px"
