@@ -14,6 +14,7 @@ import (
 
 	"github.com/natrontech/spesr/backend/internal/common"
 	"github.com/natrontech/spesr/backend/internal/config"
+	"github.com/natrontech/spesr/backend/internal/customers"
 	"github.com/natrontech/spesr/backend/internal/database"
 	"github.com/natrontech/spesr/backend/internal/receipts"
 )
@@ -41,8 +42,12 @@ func Run(ctx context.Context, cfg *config.Config) error {
 
 	receiptService := receipts.New(db, receiptsDir)
 	go receiptService.Prune(ctx)
+	customerService := customers.New(cfg, db)
+	if cfg.BexioClientID != "" {
+		go customerService.KeepSynced(ctx)
+	}
 
-	_, handler := newRouter(cfg, db, receiptService)
+	_, handler := newRouter(cfg, db, receiptService, customerService)
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),
 		Handler:           handler,

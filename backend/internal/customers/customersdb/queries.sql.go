@@ -7,10 +7,11 @@ package customersdb
 
 import (
 	"context"
+	"strings"
 )
 
 const createCustomer = `-- name: CreateCustomer :one
-INSERT INTO customers (id, name) VALUES (?1, ?2) RETURNING id, name
+INSERT INTO customers (id, name) VALUES (?1, ?2) RETURNING id, name, bexio_id
 `
 
 type CreateCustomerParams struct {
@@ -21,12 +22,49 @@ type CreateCustomerParams struct {
 func (q *Queries) CreateCustomer(ctx context.Context, arg CreateCustomerParams) (Customer, error) {
 	row := q.db.QueryRowContext(ctx, createCustomer, arg.ID, arg.Name)
 	var i Customer
-	err := row.Scan(&i.ID, &i.Name)
+	err := row.Scan(&i.ID, &i.Name, &i.BexioID)
 	return i, err
 }
 
+const deleteBexioConnection = `-- name: DeleteBexioConnection :exec
+DELETE FROM bexio_connection
+`
+
+func (q *Queries) DeleteBexioConnection(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteBexioConnection)
+	return err
+}
+
+const getBexioConnection = `-- name: GetBexioConnection :one
+SELECT id, refresh_token, synced_at FROM bexio_connection
+`
+
+func (q *Queries) GetBexioConnection(ctx context.Context) (BexioConnection, error) {
+	row := q.db.QueryRowContext(ctx, getBexioConnection)
+	var i BexioConnection
+	err := row.Scan(&i.ID, &i.RefreshToken, &i.SyncedAt)
+	return i, err
+}
+
+const linkCustomerByName = `-- name: LinkCustomerByName :exec
+UPDATE customers SET bexio_id = ?1
+WHERE id = (SELECT c.id FROM customers c WHERE c.bexio_id IS NULL AND c.name = ?2 COLLATE NOCASE LIMIT 1)
+    AND NOT EXISTS (SELECT 1 FROM customers c WHERE c.bexio_id = ?1)
+`
+
+type LinkCustomerByNameParams struct {
+	BexioID *int64
+	Name    string
+}
+
+// Links a customer without a contact to the one of the same name, unless the contact already has a customer
+func (q *Queries) LinkCustomerByName(ctx context.Context, arg LinkCustomerByNameParams) error {
+	_, err := q.db.ExecContext(ctx, linkCustomerByName, arg.BexioID, arg.Name)
+	return err
+}
+
 const listCustomers = `-- name: ListCustomers :many
-SELECT c.id, c.name
+SELECT c.id, c.name, c.bexio_id
 FROM customers c
 LEFT JOIN expenses e ON e.customer_id = c.id AND e.user_id = ?1
 GROUP BY c.id
@@ -43,7 +81,7 @@ func (q *Queries) ListCustomers(ctx context.Context, userID string) ([]Customer,
 	items := []Customer{}
 	for rows.Next() {
 		var i Customer
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		if err := rows.Scan(&i.ID, &i.Name, &i.BexioID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -58,7 +96,7 @@ func (q *Queries) ListCustomers(ctx context.Context, userID string) ([]Customer,
 }
 
 const renameCustomer = `-- name: RenameCustomer :one
-UPDATE customers SET name = ?1 WHERE id = ?2 RETURNING id, name
+UPDATE customers SET name = ?1 WHERE id = ?2 RETURNING id, name, bexio_id
 `
 
 type RenameCustomerParams struct {
@@ -69,6 +107,56 @@ type RenameCustomerParams struct {
 func (q *Queries) RenameCustomer(ctx context.Context, arg RenameCustomerParams) (Customer, error) {
 	row := q.db.QueryRowContext(ctx, renameCustomer, arg.Name, arg.ID)
 	var i Customer
-	err := row.Scan(&i.ID, &i.Name)
+	err := row.Scan(&i.ID, &i.Name, &i.BexioID)
 	return i, err
+}
+
+const saveBexioConnection = `-- name: SaveBexioConnection :exec
+INSERT INTO bexio_connection (id, refresh_token, synced_at) VALUES (1, ?1, ?2)
+ON CONFLICT (id) DO UPDATE SET refresh_token = excluded.refresh_token, synced_at = excluded.synced_at
+`
+
+type SaveBexioConnectionParams struct {
+	RefreshToken string
+	SyncedAt     int64
+}
+
+func (q *Queries) SaveBexioConnection(ctx context.Context, arg SaveBexioConnectionParams) error {
+	_, err := q.db.ExecContext(ctx, saveBexioConnection, arg.RefreshToken, arg.SyncedAt)
+	return err
+}
+
+const unlinkMissingCustomers = `-- name: UnlinkMissingCustomers :exec
+UPDATE customers SET bexio_id = NULL WHERE bexio_id NOT IN (/*SLICE:bexio_ids*/?)
+`
+
+func (q *Queries) UnlinkMissingCustomers(ctx context.Context, bexioIds []*int64) error {
+	query := unlinkMissingCustomers
+	var queryParams []interface{}
+	if len(bexioIds) > 0 {
+		for _, v := range bexioIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:bexio_ids*/?", strings.Repeat(",?", len(bexioIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:bexio_ids*/?", "NULL", 1)
+	}
+	_, err := q.db.ExecContext(ctx, query, queryParams...)
+	return err
+}
+
+const upsertBexioCustomer = `-- name: UpsertBexioCustomer :exec
+INSERT INTO customers (id, name, bexio_id) VALUES (?1, ?2, ?3)
+ON CONFLICT (bexio_id) DO UPDATE SET name = excluded.name
+`
+
+type UpsertBexioCustomerParams struct {
+	ID      string
+	Name    string
+	BexioID *int64
+}
+
+func (q *Queries) UpsertBexioCustomer(ctx context.Context, arg UpsertBexioCustomerParams) error {
+	_, err := q.db.ExecContext(ctx, upsertBexioCustomer, arg.ID, arg.Name, arg.BexioID)
+	return err
 }

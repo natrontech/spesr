@@ -22,7 +22,7 @@ func TestPruneOnlyDeletesOldUnattachedReceipts(t *testing.T) {
 		_, err := db.ExecContext(t.Context(), query, args...)
 		require.NoError(t, err)
 	}
-	exec("INSERT INTO users VALUES ('u', 'oid', '', ''); INSERT INTO customers VALUES ('c', ''); INSERT INTO expense_types VALUES ('t', '', 'km')")
+	exec("INSERT INTO users VALUES ('u', 'oid', '', ''); INSERT INTO customers (id, name) VALUES ('c', ''); INSERT INTO expense_types VALUES ('t', '', 'km')")
 	add := func(id string, age time.Duration) {
 		exec("INSERT INTO receipts VALUES (?, 'u', '', 'image/jpeg', 1, ?)", id, time.Now().Add(-age).UnixMilli())
 		require.NoError(t, os.WriteFile(filepath.Join(dir, id), []byte("x"), 0o600))

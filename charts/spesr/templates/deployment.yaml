@@ -58,6 +58,10 @@ spec:
               value: {{ .Values.config.ai.baseUrl | quote }}
             - name: AI_MODEL
               value: {{ .Values.config.ai.model | quote }}
+            - name: BEXIO_CLIENT_ID
+              value: {{ .Values.config.bexio.clientId | quote }}
+            - name: BEXIO_CONTACT_GROUP_ID
+              value: {{ .Values.config.bexio.contactGroupId | quote }}
           {{- with .Values.existingSecret }}
           envFrom:
             - secretRef:

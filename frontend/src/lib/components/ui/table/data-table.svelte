@@ -87,8 +87,8 @@
 	</Table.Header>
 	<Table.Body>
 		{#each sorted.slice(0, shown) as row (row.id)}
-			<!-- Each row holds a button for the keyboard, whose clicks end up here too -->
-			<Table.Row class="cursor-pointer" onclick={() => onRowClick(row)}>
+			<!-- Each row that opens something holds a button for the keyboard, whose clicks end up here too -->
+			<Table.Row class="has-[button]:cursor-pointer" onclick={() => onRowClick(row)}>
 				{#each columns as column (column.label)}
 					<Table.Cell class={column.class}>{@render column.cell(row)}</Table.Cell>
 				{/each}

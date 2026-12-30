@@ -28,7 +28,7 @@ type User struct {
 
 type CurrentUser struct {
 	User
-	Finance bool `json:"finance" doc:"Whether the user sees everyone's expenses and manages the expense types"`
+	Finance bool `json:"finance" doc:"Whether the user sees everyone's expenses, manages the expense types and connects bexio"`
 }
 
 // RegisterRoutes mounts the sign-in configuration and the user endpoints

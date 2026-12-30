@@ -1,4 +1,4 @@
-// Stands in for Entra ID, the AI providers and the exchange rate feed, so Spesr runs on a laptop without any of them
+// Stands in for Entra ID, the AI providers, bexio and the exchange rate feed, so Spesr runs on a laptop without any of them
 import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 
@@ -224,6 +224,63 @@ createServer(async (request, response) => {
         usage: { prompt_tokens: 1500, completion_tokens: 60 },
       });
     }
+
+    // Nobody has to sign in to bexio here, so it returns right away
+    case "/bexio/protocol/openid-connect/auth": {
+      const target = new URL(url.searchParams.get("redirect_uri")!);
+      target.searchParams.set("state", url.searchParams.get("state")!);
+      target.searchParams.set("code", url.searchParams.get("code_challenge")!);
+      return response.writeHead(302, { Location: target.href }).end();
+    }
+
+    case "/bexio/protocol/openid-connect/token": {
+      const form = new URLSearchParams(await readBody(request));
+      const challenge = createHash("sha256")
+        .update(form.get("code_verifier") ?? "")
+        .digest("base64url");
+      if (
+        form.get("grant_type") === "authorization_code" &&
+        form.get("code") !== challenge
+      )
+        return json({ error: "invalid_grant" }, 400);
+      return json({
+        token_type: "Bearer",
+        expires_in: tokenLifetime,
+        access_token: "bexio",
+        refresh_token: "bexio",
+      });
+    }
+
+    // The last contact is a supplier, which is in another group than the customers
+    case "/bexio/2.0/contact":
+      return json([
+        {
+          id: 1,
+          contact_type_id: 1,
+          name_1: "Example Ltd",
+          contact_group_ids: "2",
+        },
+        {
+          id: 2,
+          contact_type_id: 1,
+          name_1: "Alpenblick AG",
+          name_2: "Bern",
+          contact_group_ids: "1,2",
+        },
+        {
+          id: 3,
+          contact_type_id: 2,
+          name_1: "Muster",
+          name_2: "Petra",
+          contact_group_ids: "2",
+        },
+        {
+          id: 4,
+          contact_type_id: 1,
+          name_1: "Paper Supplies",
+          contact_group_ids: "1",
+        },
+      ]);
 
     case "/rates":
       return send(rates(url.searchParams.get("d")!), "application/xml");

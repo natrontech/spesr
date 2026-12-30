@@ -43,6 +43,15 @@ type Config struct {
 	AIModel   string `env:"AI_MODEL"`
 	AIAPIKey  string `env:"AI_API_KEY"`
 
+	// BexioClientID is the app in bexio that finance connects Spesr with, and no customers are synced while it is empty
+	BexioClientID     string `env:"BEXIO_CLIENT_ID"`
+	BexioClientSecret string `env:"BEXIO_CLIENT_SECRET"`
+	// BexioContactGroupID is the group of the contacts that are customers, since bexio also has suppliers and others as contacts
+	BexioContactGroupID int `env:"BEXIO_CONTACT_GROUP_ID"`
+	// BexioAuthority and BexioURL are bexio's sign-in and API, which only development and tests point at their own
+	BexioAuthority string `env:"BEXIO_AUTHORITY" default:"https://auth.bexio.com/realms/bexio"`
+	BexioURL       string `env:"BEXIO_URL" default:"https://api.bexio.com"`
+
 	// RatesURL is the daily exchange rate feed of the Swiss customs office, which only development and tests point at their own
 	RatesURL string `env:"RATES_URL" default:"https://www.backend-rates.bazg.admin.ch/api/xmldaily"`
 }
@@ -152,6 +161,9 @@ func (c *Config) validate() error {
 	}
 	if c.AIProvider != "" && c.AIAPIKey == "" {
 		return errors.New("AI_PROVIDER needs AI_API_KEY")
+	}
+	if c.BexioClientID != "" && (c.BexioClientSecret == "" || c.BexioContactGroupID == 0) {
+		return errors.New("BEXIO_CLIENT_ID needs BEXIO_CLIENT_SECRET and BEXIO_CONTACT_GROUP_ID")
 	}
 	return nil
 }

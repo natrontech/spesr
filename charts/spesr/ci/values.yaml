@@ -7,6 +7,9 @@ config:
     provider: openai
     baseUrl: https://ai.example.com/v1
     model: example
+  bexio:
+    clientId: 33333333-3333-4333-8333-333333333333
+    contactGroupId: 2
 
 existingSecret: spesr
 
