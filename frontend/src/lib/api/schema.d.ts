@@ -281,9 +281,11 @@ export type webhooks = Record<string, never>;
 export interface components {
 	schemas: {
 		BexioSignIn: {
+			/** @description What bexio has to send back with the code */
+			state: string;
 			/** @description Where to sign in to bexio */
 			url: string;
-			/** @description The PKCE verifier, which the browser keeps until bexio sends it back */
+			/** @description The PKCE verifier to finish the sign-in with */
 			verifier: string;
 		};
 		BexioStatus: {

@@ -228,6 +228,7 @@ createServer(async (request, response) => {
     // Nobody has to sign in to bexio here, so it returns right away
     case "/bexio/protocol/openid-connect/auth": {
       const target = new URL(url.searchParams.get("redirect_uri")!);
+      target.searchParams.set("state", url.searchParams.get("state")!);
       target.searchParams.set("code", url.searchParams.get("code_challenge")!);
       return response.writeHead(302, { Location: target.href }).end();
     }

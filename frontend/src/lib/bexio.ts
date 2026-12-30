@@ -1,12 +1,14 @@
 import { api, call } from '#lib/api/index.ts';
 
-const verifierKey = 'bexio-verifier';
+const signInKey = 'bexio-sign-in';
 const redirectUri = `${location.origin}/auth/bexio`;
 
 // Leaves for bexio, which returns to the page that finishes the connection
 export async function connectBexio() {
-	const { url, verifier } = await call(api.POST('/api/bexio/sign-in', { body: { redirectUri } }));
-	sessionStorage.setItem(verifierKey, verifier);
+	const { url, state, verifier } = await call(
+		api.POST('/api/bexio/sign-in', { body: { redirectUri } })
+	);
+	sessionStorage.setItem(signInKey, JSON.stringify({ state, verifier }));
 	location.assign(url);
 }
 
@@ -14,10 +16,10 @@ export async function connectBexio() {
 export async function completeBexioConnection() {
 	const answer = new URLSearchParams(location.search);
 	const code = answer.get('code');
-	const verifier = sessionStorage.getItem(verifierKey);
-	if (!code || !verifier) {
+	const { state, verifier } = JSON.parse(sessionStorage.getItem(signInKey) ?? '{}');
+	if (!code || answer.get('state') !== state) {
 		throw new Error(answer.get('error_description') ?? 'The sign-in to bexio wasn’t finished');
 	}
 	await call(api.PUT('/api/bexio/connection', { body: { code, verifier, redirectUri } }));
-	sessionStorage.removeItem(verifierKey);
+	sessionStorage.removeItem(signInKey);
 }

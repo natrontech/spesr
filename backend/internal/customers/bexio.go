@@ -2,6 +2,7 @@ package customers
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -57,18 +58,19 @@ func (s *Service) getBexio(ctx context.Context, _ *struct{}) (*struct{ Body Bexi
 
 type BexioSignIn struct {
 	URL      string `json:"url" doc:"Where to sign in to bexio"`
-	Verifier string `json:"verifier" doc:"The PKCE verifier, which the browser keeps until bexio sends it back"`
+	State    string `json:"state" doc:"What bexio has to send back with the code"`
+	Verifier string `json:"verifier" doc:"The PKCE verifier to finish the sign-in with"`
 }
 
-// startBexioSignIn leaves the verifier with the browser, so a code from a sign-in somebody else started is worthless there
+// startBexioSignIn leaves the state and the verifier with the browser, so a code from a sign-in somebody else started is worthless there
 func (s *Service) startBexioSignIn(_ context.Context, in *struct {
 	Body struct {
 		RedirectURI string `json:"redirectUri"`
 	}
 }) (*struct{ Body BexioSignIn }, error) {
-	verifier := oauth2.GenerateVerifier()
-	url := s.oauth.AuthCodeURL("", oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("redirect_uri", in.Body.RedirectURI))
-	return &struct{ Body BexioSignIn }{BexioSignIn{URL: url, Verifier: verifier}}, nil
+	state, verifier := rand.Text(), oauth2.GenerateVerifier()
+	url := s.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier), oauth2.SetAuthURLParam("redirect_uri", in.Body.RedirectURI))
+	return &struct{ Body BexioSignIn }{BexioSignIn{URL: url, State: state, Verifier: verifier}}, nil
 }
 
 // connectBexio finishes the sign-in and only keeps the connection when it can sync the customers
