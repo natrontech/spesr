@@ -172,7 +172,7 @@ func TestWhoMayCallWhat(t *testing.T) {
 		"get-current-user", "list-customers", "create-customer", "update-customer", "list-expense-types", "create-receipt", "get-receipt-file", "extract-receipt",
 		"list-expenses", "create-expense", "update-expense", "delete-expense", "get-rates", "export-expenses",
 	}
-	finance := []string{"list-users", "create-expense-type", "update-expense-type", "get-bexio", "start-bexio-sign-in", "connect-bexio"}
+	finance := []string{"list-users", "create-expense-type", "update-expense-type", "delete-expense-type", "delete-customer", "get-bexio", "start-bexio-sign-in", "connect-bexio"}
 
 	seen := []string{}
 	for path, item := range s.api.OpenAPI().Paths {
@@ -365,6 +365,54 @@ func TestUnitIsFixedOnceUsed(t *testing.T) {
 	assert.Equal(t, http.StatusOK, put(meals, "CHF"))
 	assert.Equal(t, http.StatusOK, put(km, "CHF"))
 	assert.Equal(t, http.StatusNotFound, put("nope", "CHF"))
+}
+
+func TestDeletingMovesExpenses(t *testing.T) {
+	s := newServer(t)
+	customer, meals, km, _, _ := s.seed()
+	finance := s.finance()
+	otherCustomer := s.create(finance, "/api/customers", object{"name": "Other"})
+	travel := s.create(finance, "/api/expense-types", object{"name": "Travel", "unit": "CHF"})
+	remove := func(path, moveTo string) int {
+		return s.call(finance, http.MethodDelete, path+"?moveTo="+moveTo, nil, nil)
+	}
+
+	// Even people without expenses of their own learn which ones are used
+	used := func(path string) map[string]bool {
+		var list []struct {
+			ID   string
+			Used bool
+		}
+		s.call(finance, http.MethodGet, path, nil, &list)
+		used := map[string]bool{}
+		for _, item := range list {
+			used[item.ID] = item.Used
+		}
+		return used
+	}
+	assert.Equal(t, map[string]bool{customer: true, otherCustomer: false}, used("/api/customers"))
+	assert.Equal(t, map[string]bool{meals: true, km: false, travel: false}, used("/api/expense-types"))
+
+	// Expenses need somewhere to go, which also has to fit their amounts
+	for _, moveTo := range []string{"", "nope", customer} {
+		assert.Equal(t, http.StatusConflict, remove("/api/customers/"+customer, moveTo), moveTo)
+	}
+	for _, moveTo := range []string{"", "nope", meals, km} {
+		assert.Equal(t, http.StatusConflict, remove("/api/expense-types/"+meals, moveTo), moveTo)
+	}
+
+	assert.Equal(t, http.StatusNoContent, remove("/api/customers/"+customer, otherCustomer))
+	assert.Equal(t, http.StatusNoContent, remove("/api/expense-types/"+meals, travel))
+	var list []struct{ Customer, Type struct{ ID string } }
+	s.call(finance, http.MethodGet, "/api/expenses", nil, &list)
+	require.Len(t, list, 1)
+	assert.Equal(t, otherCustomer, list[0].Customer.ID)
+	assert.Equal(t, travel, list[0].Type.ID)
+
+	// Nothing has to move from a type without expenses
+	assert.Equal(t, http.StatusNoContent, remove("/api/expense-types/"+km, ""))
+	assert.Equal(t, http.StatusNotFound, remove("/api/expense-types/"+km, ""))
+	assert.Equal(t, http.StatusNotFound, remove("/api/customers/"+customer, ""))
 }
 
 func TestReceiptFiles(t *testing.T) {

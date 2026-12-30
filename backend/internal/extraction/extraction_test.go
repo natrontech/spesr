@@ -20,7 +20,10 @@ import (
 	"github.com/natrontech/spesr/backend/internal/testutil"
 )
 
-var types = []expensetypes.ExpenseType{{ID: "meals", Name: "Meals", Unit: "CHF"}, {ID: "km", Name: "Kilometre", Unit: "km"}}
+var types = []expensetypes.ListedExpenseType{
+	{ExpenseType: expensetypes.ExpenseType{ID: "meals", Name: "Meals", Unit: "CHF"}},
+	{ExpenseType: expensetypes.ExpenseType{ID: "km", Name: "Kilometre", Unit: "km"}},
+}
 
 const goodAnswer = `{"is_receipt":true,"date":"2026-07-01","amount":45.9,"currency":"EUR","expense_type":"Meals","description":"Lunch"}`
 

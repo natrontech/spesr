@@ -106,7 +106,7 @@ type answer struct {
 	Description *string  `json:"description"`
 }
 
-func (s *Service) suggest(ctx context.Context, contentType string, file []byte, types []expensetypes.ExpenseType) (Suggestion, error) {
+func (s *Service) suggest(ctx context.Context, contentType string, file []byte, types []expensetypes.ListedExpenseType) (Suggestion, error) {
 	// A receipt is always about money, so the model never gets to pick a type counted in kilometres
 	typeIDs := map[string]string{}
 	names := []string{}

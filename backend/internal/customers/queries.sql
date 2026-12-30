@@ -1,6 +1,6 @@
 -- name: ListCustomers :many
 -- The customers the user has most expenses for come first
-SELECT c.*
+SELECT sqlc.embed(c), EXISTS (SELECT 1 FROM expenses WHERE customer_id = c.id) AS used
 FROM customers c
 LEFT JOIN expenses e ON e.customer_id = c.id AND e.user_id = sqlc.arg(user_id)
 GROUP BY c.id
@@ -11,6 +11,12 @@ INSERT INTO customers (id, name) VALUES (sqlc.arg(id), sqlc.arg(name)) RETURNING
 
 -- name: RenameCustomer :one
 UPDATE customers SET name = sqlc.arg(name) WHERE id = sqlc.arg(id) RETURNING *;
+
+-- name: MoveExpenses :exec
+UPDATE expenses SET customer_id = sqlc.arg(move_to), updated_at = sqlc.arg(now) WHERE customer_id = sqlc.arg(id);
+
+-- name: DeleteCustomer :execrows
+DELETE FROM customers WHERE id = sqlc.arg(id);
 
 -- name: UnlinkMissingCustomers :exec
 UPDATE customers SET bexio_id = NULL WHERE bexio_id NOT IN (sqlc.slice(bexio_ids));

@@ -26,6 +26,18 @@ func (q *Queries) CreateExpenseType(ctx context.Context, arg CreateExpenseTypePa
 	return i, err
 }
 
+const deleteExpenseType = `-- name: DeleteExpenseType :execrows
+DELETE FROM expense_types WHERE id = ?1
+`
+
+func (q *Queries) DeleteExpenseType(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteExpenseType, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getExpenseType = `-- name: GetExpenseType :one
 SELECT id, name, unit FROM expense_types WHERE id = ?1
 `
@@ -38,24 +50,34 @@ func (q *Queries) GetExpenseType(ctx context.Context, id string) (ExpenseType, e
 }
 
 const listExpenseTypes = `-- name: ListExpenseTypes :many
-SELECT t.id, t.name, t.unit
+SELECT t.id, t.name, t.unit, EXISTS (SELECT 1 FROM expenses WHERE expense_type_id = t.id) AS used
 FROM expense_types t
 LEFT JOIN expenses e ON e.expense_type_id = t.id AND e.user_id = ?1
 GROUP BY t.id
 ORDER BY COUNT(e.id) DESC, t.name COLLATE NOCASE
 `
 
+type ListExpenseTypesRow struct {
+	ExpenseType ExpenseType
+	Used        bool
+}
+
 // The types the user has most expenses of come first
-func (q *Queries) ListExpenseTypes(ctx context.Context, userID string) ([]ExpenseType, error) {
+func (q *Queries) ListExpenseTypes(ctx context.Context, userID string) ([]ListExpenseTypesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listExpenseTypes, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ExpenseType{}
+	items := []ListExpenseTypesRow{}
 	for rows.Next() {
-		var i ExpenseType
-		if err := rows.Scan(&i.ID, &i.Name, &i.Unit); err != nil {
+		var i ListExpenseTypesRow
+		if err := rows.Scan(
+			&i.ExpenseType.ID,
+			&i.ExpenseType.Name,
+			&i.ExpenseType.Unit,
+			&i.Used,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -67,6 +89,24 @@ func (q *Queries) ListExpenseTypes(ctx context.Context, userID string) ([]Expens
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveExpenses = `-- name: MoveExpenses :exec
+UPDATE expenses SET expense_type_id = ?1, updated_at = ?2
+WHERE expense_type_id = ?3
+    AND (SELECT unit FROM expense_types WHERE id = ?1) = (SELECT unit FROM expense_types WHERE id = ?3)
+`
+
+type MoveExpensesParams struct {
+	MoveTo string
+	Now    int64
+	ID     string
+}
+
+// Amounts are in the unit of the type, so expenses only move to a type with the same one
+func (q *Queries) MoveExpenses(ctx context.Context, arg MoveExpensesParams) error {
+	_, err := q.db.ExecContext(ctx, moveExpenses, arg.MoveTo, arg.Now, arg.ID)
+	return err
 }
 
 const updateExpenseType = `-- name: UpdateExpenseType :one
